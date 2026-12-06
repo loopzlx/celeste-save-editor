@@ -1,0 +1,2356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Celeste 存档修改器</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
+<style>
+  :root{
+    --bg:#080a16;
+    --panel:rgba(255,255,255,.045);
+    --panel-2:rgba(255,255,255,.07);
+    --line:rgba(255,255,255,.10);
+    --txt:#e9ecf5;
+    --muted:#8d93ad;
+    --berry:#ff5c8a;
+    --berry-soft:rgba(255,92,138,.14);
+    --dash:#5ce6d0;
+    --gold:#ffd166;
+    --violet:#9b7bff;
+    --ok:#5ce6d0;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--txt);
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    font-size:15px;line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;z-index:-2;
+    background:
+      radial-gradient(900px 600px at 12% -8%, rgba(123,77,255,.30), transparent 62%),
+      radial-gradient(800px 520px at 96% 2%, rgba(255,92,138,.18), transparent 60%),
+      radial-gradient(700px 520px at 50% 110%, rgba(92,230,208,.13), transparent 62%),
+      linear-gradient(#080a16,#0a0c1c 45%,#070912);
+  }
+  body::after{
+    content:"";position:fixed;left:0;right:0;bottom:0;height:38vh;z-index:-1;pointer-events:none;
+    background:
+      linear-gradient(transparent, rgba(8,10,22,.9)),
+      url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 300' preserveAspectRatio='none'%3E%3Cpath d='M0 300 L0 210 L120 150 L210 195 L330 110 L430 175 L540 90 L650 180 L760 120 L880 190 L980 135 L1100 195 L1200 160 L1200 300 Z' fill='%23161a33' opacity='.85'/%3E%3Cpath d='M0 300 L0 250 L150 215 L260 250 L400 205 L520 255 L640 215 L780 260 L900 225 L1040 265 L1200 235 L1200 300 Z' fill='%230d1024'/%3E%3C/svg%3E") center bottom/100% auto no-repeat;
+    opacity:.8;
+  }
+  .wrap{max-width:1060px;margin:0 auto;padding:26px 18px 90px}
+
+  /* ===== 顶部 ===== */
+  header.top{
+    position:sticky;top:0;z-index:20;
+    margin:0 -18px 22px;padding:12px 18px;
+    display:flex;align-items:center;gap:14px;
+    background:rgba(8,10,22,.82);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--line);
+  }
+  .logo{display:flex;flex-direction:column;gap:2px;line-height:1.2;min-width:0}
+  .logo b{
+    font-family:"Press Start 2P",monospace;font-weight:400;
+    font-size:13px;letter-spacing:.5px;
+    color:#fff;text-shadow:0 0 18px rgba(255,92,138,.55);
+    white-space:nowrap;
+  }
+  .logo span{font-size:11.5px;color:var(--muted);letter-spacing:.12em}
+  .top-right{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  .filechip{
+    display:none;align-items:center;gap:8px;max-width:230px;
+    padding:6px 12px;border-radius:999px;
+    background:var(--panel);border:1px solid var(--line);
+    font-size:12.5px;color:var(--muted);
+  }
+  .filechip i{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none;box-shadow:0 0 8px var(--ok)}
+  .filechip em{font-style:normal;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  body.loaded .filechip{display:flex}
+
+  /* ===== 按钮 ===== */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    padding:9px 17px;border-radius:11px;border:1px solid var(--line);
+    background:var(--panel-2);color:var(--txt);
+    font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;
+    transition:transform .12s ease,background .18s ease,box-shadow .18s ease,border-color .18s;
+    white-space:nowrap;
+  }
+  .btn:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2)}
+  .btn:active{transform:translateY(1px) scale(.99)}
+  .btn:disabled{opacity:.38;cursor:not-allowed;transform:none}
+  .btn.primary{
+    background:linear-gradient(135deg,#ff5c8a,#c44dff 60%,#7b6bff);
+    border-color:transparent;color:#fff;font-weight:700;
+    box-shadow:0 8px 26px -10px rgba(255,92,138,.85),0 0 0 1px rgba(255,255,255,.08) inset;
+  }
+  .btn.primary:hover{box-shadow:0 10px 32px -8px rgba(255,92,138,.95)}
+  .btn.ghost{background:transparent}
+  .btn.sm{padding:6px 11px;font-size:12.5px;border-radius:9px}
+  .badge-dirty{
+    display:none;font-size:11.5px;padding:4px 10px;border-radius:999px;
+    background:var(--berry-soft);color:#ffa9c2;border:1px solid rgba(255,92,138,.35);
+  }
+  body.dirty .badge-dirty{display:inline-block}
+
+  /* ===== 拖拽区 ===== */
+  .drop{
+    position:relative;
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+    min-height:500px;
+    border:1.5px dashed rgba(255,255,255,.16);
+    border-radius:22px;
+    padding:120px 22px 40px;
+    text-align:center;
+    background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015));
+    transition:border-color .2s,background .2s,transform .2s;
+    overflow:hidden;
+  }
+  .drop:hover,.drop.over{border-color:rgba(255,92,138,.6);background:rgba(255,92,138,.07)}
+  .drop.over{transform:scale(1.005)}
+  .berry{font-size:34px;line-height:1;filter:drop-shadow(0 6px 20px rgba(255,92,138,.55));animation:bob 3.4s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  .drop h2{margin:0 0 8px;font-size:21px;font-weight:900;letter-spacing:.02em}
+  .drop p{margin:0 auto;max-width:520px;color:var(--muted);font-size:13.5px}
+  .drop .acts{margin-top:20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  body.loaded .drop{padding:16px 18px;border-style:solid;border-color:var(--line);background:var(--panel);text-align:left;display:none}
+  .hintline{margin-top:16px;font-size:12px;color:#6f7590}
+
+  /* ===== 卡片 ===== */
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:20px 20px 22px;
+    margin-top:16px;
+  }
+  section.card{scroll-margin-top:78px}
+  .card h3{
+    margin:0 0 4px;font-size:15px;font-weight:700;letter-spacing:.03em;
+    display:flex;align-items:center;gap:9px;
+  }
+  .card h3 .dot{width:7px;height:7px;border-radius:2px;background:var(--berry);transform:rotate(45deg);flex:none}
+  .card .sub{margin:0 0 16px;color:var(--muted);font-size:12.5px}
+  .hidden{display:none !important}
+
+  /* ===== 概览 ===== */
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px}
+  .tile{
+    background:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.02));
+    border:1px solid var(--line);border-radius:14px;padding:12px 14px;
+    min-width:0;
+  }
+  .tile .k{font-size:11.5px;color:var(--muted);letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile .v{
+    margin-top:4px;font-size:22px;font-weight:900;letter-spacing:.01em;
+    font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .tile .u{font-size:12px;font-weight:500;color:var(--muted);margin-left:3px}
+  .tile.berry .v{color:var(--berry)}
+  .tile.gold .v{color:var(--gold)}
+  .tile.dash .v{color:var(--dash)}
+
+  /* ===== 表单 ===== */
+  .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+  .fld{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .fld label{font-size:12.5px;color:var(--muted);letter-spacing:.04em}
+  input[type=text],input[type=number],select,textarea{
+    width:100%;padding:10px 12px;border-radius:10px;
+    background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.13);
+    color:var(--txt);font-family:inherit;font-size:14.5px;
+    font-variant-numeric:tabular-nums;
+    transition:border-color .15s,box-shadow .15s,background .15s;
+  }
+  input:focus,select:focus,textarea:focus{
+    outline:none;border-color:rgba(255,92,138,.7);
+    box-shadow:0 0 0 3px rgba(255,92,138,.15);background:rgba(0,0,0,.5);
+  }
+  input.changed{border-color:rgba(255,209,102,.75);box-shadow:0 0 0 3px rgba(255,209,102,.12)}
+  .trio{display:flex;gap:8px;align-items:center}
+  .trio .unit{font-size:12px;color:var(--muted);flex:none}
+  .switch{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:rgba(0,0,0,.24);border:1px solid rgba(255,255,255,.1);cursor:pointer;user-select:none}
+  .switch input{appearance:none;-webkit-appearance:none;width:38px;height:21px;border-radius:999px;background:rgba(255,255,255,.16);position:relative;cursor:pointer;flex:none;transition:background .18s;margin:0}
+  .switch input::after{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;border-radius:50%;background:#fff;transition:transform .18s}
+  .switch input:checked{background:linear-gradient(135deg,#ff5c8a,#9b7bff)}
+  .switch input:checked::after{transform:translateX(17px)}
+  .switch span{font-size:13px}
+  .quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px dashed var(--line)}
+
+  /* ===== 表格 ===== */
+  .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:560px}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid rgba(255,255,255,.07);white-space:nowrap}
+  th{font-size:11.5px;color:var(--muted);font-weight:500;letter-spacing:.08em;position:sticky;top:0}
+  td.num{font-variant-numeric:tabular-nums;text-align:right;color:#cfd5ea}
+  td input[type=text]{width:78px;padding:5px 8px;font-size:13px;border-radius:8px;text-align:right}
+  tbody tr:hover{background:rgba(255,255,255,.035)}
+  .mode{font-size:11px;padding:2px 7px;border-radius:6px;background:rgba(155,123,255,.16);color:#c8b8ff;border:1px solid rgba(155,123,255,.3)}
+  .mode.b{background:rgba(92,230,208,.13);color:#8ff0e2;border-color:rgba(92,230,208,.3)}
+  .mode.c{background:rgba(255,209,102,.13);color:#ffe0a0;border-color:rgba(255,209,102,.3)}
+
+  /* ===== 章节速改 ===== */
+  .areatools{margin:0 0 12px;padding:12px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)}
+  .chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+  .chip{padding:5px 12px;border-radius:999px;font-size:12.5px;cursor:pointer;font-family:inherit;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#9aa1ba;transition:all .15s}
+  .chip.on{background:rgba(255,92,138,.16);border-color:rgba(255,92,138,.45);color:#ffb3c9}
+  .applyrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .applyrow input[type=text]{width:96px;flex:none;padding:7px 10px;font-size:13.5px}
+  .applyrow .cnt{font-size:12px;color:var(--muted)}
+  .tiphint{margin-top:8px;font-size:11.5px;color:#6f7590}
+  .cleanrow td .tag{font-size:11px}
+  .areaSid{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .areaSid b.chLbl{display:inline-block;min-width:30px;font-size:14px;color:#fff;letter-spacing:.02em}
+  .areaSid b.chLbl.ext{min-width:0;font-size:12px;color:#e88a9a}
+  .areaSid i.chSid{font-style:normal;display:block;font-size:10.5px;color:#6f7590;margin-top:2px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+  .selrow{gap:8px}
+
+  /* ===== 污染清理 ===== */
+  .mini{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-bottom:14px}
+  .mini .tile{padding:9px 12px}
+  .mini .tile .v{font-size:17px}
+  .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:6px;border:1px solid transparent;white-space:nowrap}
+  .tag.ok{background:rgba(92,230,208,.12);color:#8ff0e2;border-color:rgba(92,230,208,.28)}
+  .tag.warn{background:rgba(255,209,102,.12);color:#ffe0a0;border-color:rgba(255,209,102,.3)}
+  .tag.bad{background:rgba(255,92,138,.14);color:#ffb3c9;border-color:rgba(255,92,138,.32)}
+  .tag.dim{background:rgba(255,255,255,.06);color:#8d93ad;border-color:var(--line)}
+  .cleanrow td{vertical-align:middle}
+  .cleanrow input[type=checkbox]{appearance:none;-webkit-appearance:none;width:17px;height:17px;border-radius:5px;
+    border:1.5px solid rgba(255,255,255,.28);background:rgba(0,0,0,.3);cursor:pointer;position:relative;margin:0;vertical-align:middle}
+  .cleanrow input[type=checkbox]:checked{background:linear-gradient(135deg,#ff5c8a,#9b7bff);border-color:transparent}
+  .cleanrow input[type=checkbox]:checked::after{content:"✓";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:700}
+  .recpanel{margin-top:14px;padding:14px;border-radius:14px;background:rgba(0,0,0,.24);border:1px solid var(--line)}
+  .recpanel h4{margin:0 0 10px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .recpanel h4 span.sid{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#b7bdd4;font-weight:400;word-break:break-all}
+  .reclist{display:flex;flex-wrap:wrap;gap:8px;max-height:260px;overflow:auto}
+  .rec{display:flex;align-items:center;gap:8px;padding:5px 8px 5px 11px;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:12px;color:#c9cfe4;font-variant-numeric:tabular-nums}
+  .rec b{font-weight:600;color:#eaeef8}
+  .rec button{border:none;background:transparent;color:#ff9ec0;cursor:pointer;font-size:14px;line-height:1;padding:2px 3px;border-radius:5px}
+  .rec button:hover{background:rgba(255,92,138,.18)}
+
+  .health{display:flex;flex-direction:column;gap:8px}
+  .hrow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:10px 12px;border-radius:11px;
+    background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07)}
+  .hrow .ic{font-size:15px;line-height:1;width:20px;text-align:center}
+  .hrow .body{min-width:0}
+  .hrow .t{font-size:13.5px;font-weight:600}
+  .hrow .m{font-size:12.5px;color:var(--muted);word-break:break-word}
+  .hrow.ok{background:rgba(92,230,208,.05);border-color:rgba(92,230,208,.18)}
+  .hrow.warn{background:rgba(255,209,102,.06);border-color:rgba(255,209,102,.22)}
+  .hrow.bad{background:rgba(255,92,138,.07);border-color:rgba(255,92,138,.24)}
+  .batchhit{font-size:12.5px;color:#a9b0c8;margin-top:12px;line-height:1.9}
+  .batchhit b{color:#ffb3c9}
+
+  /* ===== 全字段 ===== */
+  .searchrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+  .searchrow input[type=text]{flex:1;min-width:180px}
+  .searchrow .cnt{font-size:12px;color:var(--muted);white-space:nowrap}
+  .flist{display:flex;flex-direction:column;gap:6px;max-height:none}
+  .frow{
+    display:grid;grid-template-columns:1fr 200px;gap:10px;align-items:center;
+    padding:7px 10px;border-radius:10px;background:rgba(0,0,0,.2);
+    border:1px solid rgba(255,255,255,.055);
+  }
+  .frow:hover{background:rgba(255,255,255,.045)}
+  .frow .p{font-size:12.5px;color:#a9b0c8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr}
+  .frow .p b{color:#e9ecf5;font-weight:600}
+  .frow input,.frow select{padding:6px 9px;font-size:13px}
+  .more{display:block;margin:14px auto 0}
+
+  /* ===== 换背景面板 ===== */
+  .artmask{position:fixed;inset:0;z-index:80;background:rgba(4,5,12,.66);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    opacity:0;pointer-events:none;transition:opacity .22s}
+  .artmask.show{opacity:1;pointer-events:auto}
+  .artpanel{position:fixed;left:50%;bottom:0;transform:translate(-50%,12px);width:min(540px,100%);z-index:81;
+    background:#0c0f20;border:1px solid var(--line);border-radius:20px 20px 0 0;padding:16px 18px calc(20px + env(safe-area-inset-bottom));
+    max-height:88vh;overflow:auto;opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;
+    box-shadow:0 -20px 60px -20px rgba(0,0,0,.9)}
+  .artpanel.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+  .arthead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .arthead b{font-size:15.5px}
+  .artsec{margin-bottom:16px}
+  .artsec .lab{font-size:12.5px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between;gap:10px}
+  .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .preset{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 6px;border-radius:12px;
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);color:#b7bdd4;font-size:11.5px;cursor:pointer;
+    font-family:inherit;transition:border-color .15s,background .15s}
+  .preset img,.preset .ph{width:100%;height:44px;object-fit:cover;border-radius:8px;display:block}
+  .preset .ph{background:linear-gradient(135deg,#7b4dff33,#ff5c8a33)}
+  .preset:hover{border-color:rgba(255,92,138,.5);background:rgba(255,92,138,.07)}
+  .preset.on{border-color:rgba(255,92,138,.75);background:rgba(255,92,138,.12);color:#fff}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .artnote{font-size:11.5px;color:#6f7590}
+  .artfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px dashed var(--line)}
+  input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:22px;background:transparent}
+  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:999px;background:rgba(255,255,255,.16)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;margin-top:-6px;
+    background:linear-gradient(135deg,#ff5c8a,#9b7bff);box-shadow:0 0 10px rgba(255,92,138,.6);cursor:pointer}
+
+  /* ===== 提示 / toast ===== */
+  .note{display:flex;gap:10px;padding:12px 14px;border-radius:12px;background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.22);font-size:12.5px;color:#f3dfae;line-height:1.6}
+  .note.err{background:rgba(255,92,138,.09);border-color:rgba(255,92,138,.3);color:#ffc2d2}
+  .note .ic{flex:none}
+  .toast{
+    position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);
+    padding:11px 20px;border-radius:12px;font-size:13.5px;
+    background:rgba(20,23,42,.96);border:1px solid var(--line);
+    box-shadow:0 14px 40px -12px rgba(0,0,0,.9);
+    opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;z-index:99;
+    max-width:88vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.bad{border-color:rgba(255,92,138,.5);color:#ffc2d2}
+
+  /* 粘贴面板 */
+  .pastebox{margin-top:16px}
+  .pastebox textarea{min-height:150px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.5}
+
+  /* ===== 官方美术 ===== */
+  .drop picture{position:absolute;inset:0;display:block;z-index:0}
+  .drop .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 32%;opacity:.72;z-index:0;transition:opacity .35s,transform .35s}
+  .drop .veil{position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(8,10,22,.10) 0%,rgba(8,10,22,.30) 36%,rgba(8,10,22,.82) 62%,rgba(8,10,22,.98) 90%)}
+  .drop h2,.drop p,.drop .acts,.drop .hintline,.drop .pastebox{position:relative;z-index:2}
+  .drop picture{z-index:0}
+  .drop:hover .art,.drop.over .art{opacity:.66;transform:scale(1.02)}
+  .drop h2{text-shadow:0 4px 24px rgba(0,0,0,.7)}
+  .drop p{text-shadow:0 2px 14px rgba(0,0,0,.8)}
+  .banner{position:relative;margin:-20px -20px 18px;border-radius:18px 18px 0 0;overflow:hidden;line-height:0;background:#0c0f20}
+  .banner img{width:100%;height:158px;object-fit:cover;object-position:center 42%;opacity:.82}
+  .banner::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(9,11,24,.05) 24%,rgba(9,11,24,.55) 68%,rgba(9,11,24,.96))}
+  .banner .cap{position:absolute;left:18px;bottom:11px;z-index:2;font-size:11.5px;letter-spacing:.16em;color:#a9afc7;line-height:1.4}
+
+  /* ===== 改动清单 ===== */
+  .chglist{display:flex;flex-direction:column;gap:8px}
+  .chgrow{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:9px 12px;border-radius:11px;background:rgba(255,92,138,.07);border:1px solid rgba(255,92,138,.18)}
+  .chgrow .p2{min-width:0;font-size:12.5px;color:#b7bdd4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chgrow .p2 b{color:#eaeef8;font-weight:600}
+  .chgrow .side{display:flex;align-items:center;gap:9px;white-space:nowrap}
+  .chgrow .vals{display:flex;align-items:center;gap:7px;font-size:13px;font-variant-numeric:tabular-nums}
+  .chgrow .old{color:#7d8399;text-decoration:line-through;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+  .chgrow .arrow{color:#5b6279;font-size:11px}
+  .chgrow .new{color:#ff9ec0;font-weight:700;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+  .chgempty{font-size:13px;color:#6f7590;padding:4px 2px}
+  .cnt-badge{font-size:11.5px;padding:2px 9px;border-radius:999px;background:rgba(255,92,138,.16);border:1px solid rgba(255,92,138,.3);color:#ffb3c9;font-weight:600}
+  .cnt-badge.zero{background:rgba(255,255,255,.06);border-color:var(--line);color:#8d93ad}
+
+  .snapbar{display:none;align-items:center;gap:12px;padding:10px 14px 10px 10px;margin-bottom:14px;border-radius:14px;
+    background:linear-gradient(90deg,rgba(255,92,138,.13),rgba(155,123,255,.09));border:1px solid rgba(255,92,138,.28)}
+  .snapbar:not(.hidden){display:flex}
+  .snapbar img{width:46px;height:46px;object-fit:cover;object-position:center 20%;border-radius:10px;flex:none;opacity:.9}
+  .snapbar .txt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+  .snapbar .txt b{font-size:13.5px}
+  .snapbar .txt span{font-size:12px;color:var(--muted)}
+  .credit{max-width:640px;margin:0 auto 10px;font-size:11px;color:#5f657e;line-height:1.7}
+
+  footer{margin-top:34px;text-align:center;font-size:11.5px;color:#5f657e;line-height:1.9}
+
+  @media (max-width:560px){
+    .wrap{padding:18px 13px 80px}
+    header.top{margin:0 -13px 16px;padding:10px 13px}
+    .logo b{font-size:11px}
+    .logo span{display:none}
+    .filechip{display:none !important}
+    .btn.sm{padding:8px 13px;font-size:13px}
+    .frow{grid-template-columns:1fr;gap:6px}
+    .card{padding:16px 14px 18px;border-radius:16px;scroll-margin-top:74px}
+    .chgrow{grid-template-columns:1fr;gap:8px}
+    .chgrow .p2{white-space:normal;word-break:break-all}
+    .chgrow .side{justify-content:space-between}
+    #cardAreas table{min-width:0}
+    #cardAreas th,#cardAreas td{padding:6px 4px;font-size:12px}
+    #cardAreas td input[type=text]{width:48px;padding:4px 4px;font-size:12px}
+    #cardAreas th:nth-child(2),#cardAreas td:nth-child(2){display:none}
+    #cardAreas .tag{font-size:10px;padding:2px 5px}
+    .areaSid{max-width:72px}
+    .hrow{grid-template-columns:auto 1fr;row-gap:8px}
+    .hrow > .btn{grid-column:2;justify-self:start}
+    .hrow > span:empty{display:none}
+    .banner{margin:-16px -14px 16px}
+    .banner img{height:120px}
+    .drop{padding:40px 16px 34px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="logo">
+      <b>CELESTE</b>
+      <span>存档修改器 / SAVE EDITOR</span>
+    </div>
+    <div class="top-right">
+      <div class="filechip"><i></i><em id="fileName">—</em></div>
+      <span class="badge-dirty" id="dirtyBadge">未保存</span>
+      <button class="btn sm ghost" id="btnArt">换图</button>
+      <button class="btn sm" id="btnPick">选择文件</button>
+      <button class="btn sm primary" id="btnSave" disabled>下载存档</button>
+    </div>
+  </header>
+
+  <div class="snapbar hidden" id="snapBar">
+    <img src="assets/hero-mobile.jpg" alt="">
+    <div class="txt">
+      <b id="snapTitle">发现上次没导出的改动</b>
+      <span id="snapDesc">继续编辑会恢复到最后一次修改的状态。</span>
+    </div>
+    <button class="btn sm primary" id="btnSnapRestore">继续编辑</button>
+    <button class="btn sm ghost" id="btnSnapDrop">丢弃</button>
+  </div>
+
+  <!-- ===== 拖拽 / 选择 ===== -->
+  <section class="drop" id="drop">
+    <picture>
+      <source id="heroSrc" media="(max-width: 640px)" srcset="assets/hero-mobile.jpg">
+      <img class="art" id="heroImg" src="assets/hero-desktop.jpg" alt="Celeste 官方美术：玛德琳面向塞莱斯特山">
+    </picture>
+    <div class="veil"></div>
+    <h2>把 .celeste 存档拖进来</h2>
+    <p>选择 <b>Saves/0.celeste</b>（或 1、2），改完直接下载覆盖。所有解析都在浏览器本地完成，文件不会上传到任何服务器。</p>
+    <div class="acts">
+      <button class="btn primary" id="btnBrowse">打开存档文件</button>
+      <button class="btn ghost" id="btnPaste">粘贴 XML</button>
+    </div>
+    <div class="hintline">支持 Celeste 1.4+ 的 XML 存档；旧版二进制存档（1.0-1.3）不适用。</div>
+    <input type="file" id="fileInput" accept=".celeste,.xml,text/xml,application/xml" hidden>
+    <div class="pastebox hidden" id="pasteBox">
+      <textarea id="pasteArea" placeholder="把 0.celeste 里的 XML 文本粘贴到这里…"></textarea>
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:10px">
+        <button class="btn sm ghost" id="btnPasteCancel">取消</button>
+        <button class="btn sm primary" id="btnPasteOk">解析</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="errBox"></div>
+
+  <!-- ===== 概览 ===== -->
+  <section class="card hidden" id="cardOverview">
+    <div class="banner">
+      <img id="bannerImg" src="assets/banner.jpg" alt="Celeste 官方主视觉：玛德琳与金草莓、Badeline、老奶奶">
+      <span class="cap">官方宣传美术 · 2160×1080 裁切为 3:1</span>
+    </div>
+    <h3><span class="dot"></span>存档概览</h3>
+    <p class="sub" id="ovSub">读到的关键数值</p>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <!-- ===== 改动清单 ===== -->
+  <section class="card hidden" id="cardChanges">
+    <h3><span class="dot"></span>改动清单 <span class="cnt-badge zero" id="chgCount">0</span></h3>
+    <p class="sub">每一条都是「原值 → 现在」；点撤销可以单条还原。这些改动只存在于这个页面，点右上角「下载存档」才会写进文件。</p>
+    <div class="chglist" id="chgList"></div>
+    <div class="quick" id="chgActions" style="border-top:none;padding-top:14px"></div>
+  </section>
+
+  <!-- ===== 存档体检 ===== -->
+  <section class="card hidden" id="cardHealth">
+    <h3><span class="dot"></span>存档体检 <span class="cnt-badge zero" id="healthCount">0</span></h3>
+    <p class="sub">把常见的“改坏 / 改脏”情况过一遍，能自动算的都会给出修复按钮。</p>
+    <div class="health" id="healthList"></div>
+    <div class="quick" id="healthActions"></div>
+  </section>
+
+  <!-- ===== 常用编辑 ===== -->
+  <section class="card hidden" id="cardCommon">
+    <h3><span class="dot"></span>常用数值</h3>
+    <p class="sub">只列出这份存档里真实存在、游戏内会读取的字段；修改后记得下载保存。</p>
+    <div class="form" id="commonForm"></div>
+    <div class="quick" id="quickActions"></div>
+  </section>
+
+  <!-- ===== 辅助模式 ===== -->
+  <section class="card hidden" id="cardAssist">
+    <h3><span class="dot"></span>辅助 / 变体选项</h3>
+    <p class="sub">这些开关来自存档里的 Assists 节点，打开后游戏内的辅助菜单会直接生效。</p>
+    <div class="form" id="assistForm"></div>
+  </section>
+
+  <!-- ===== 章节明细 ===== -->
+  <section class="card hidden" id="cardAreas">
+    <h3><span class="dot"></span>章节明细</h3>
+    <p class="sub" id="areaSub">每个章节的死亡次数、草莓数与用时</p>
+
+    <div class="areatools">
+      <div class="chips" id="areaFields">
+        <button class="chip on" data-f="Deaths">死亡</button>
+        <button class="chip on" data-f="Berries">草莓</button>
+        <button class="chip" data-f="BestTime">最佳时间</button>
+        <button class="chip" data-f="TimePlayed">用时</button>
+      </div>
+      <div class="applyrow">
+        <input type="text" id="areaValue" inputmode="decimal" placeholder="数值">
+        <button class="btn sm primary" id="btnApplyAreas">应用到选中章节</button>
+        <span class="cnt" id="areaSelCnt">已选 0 章</span>
+      </div>
+      <div class="applyrow selrow">
+        <button class="btn sm ghost" id="btnSelAll">全选官方</button>
+        <button class="btn sm ghost" id="btnSelA">只选 A 面</button>
+        <button class="btn sm ghost" id="btnSelB">只选 B 面</button>
+        <button class="btn sm ghost" id="btnSelC">只选 C 面</button>
+        <button class="btn sm ghost" id="btnSelNone">清空选择</button>
+      </div>
+      <div class="tiphint" id="areaHint">「用时」按小时填，其他按次数 / 颗数填。</div>
+      <div class="tiphint" id="areaMiss"></div>
+    </div>
+
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:30px"></th>
+            <th style="width:34px">#</th>
+            <th>章节</th>
+            <th>面</th>
+            <th style="text-align:right">死亡</th>
+            <th style="text-align:right">草莓</th>
+            <th style="text-align:right">用时</th>
+          </tr>
+        </thead>
+        <tbody id="areaBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== 污染清理 ===== -->
+  <section class="card hidden" id="cardClean">
+    <h3><span class="dot"></span>污染清理 <span class="cnt-badge zero" id="cleanCount">0</span></h3>
+    <p class="sub">用于处理「跑到别人的地图里误吃草莓 / 章节记录被写脏」：按章节或按单颗记录删除，删完自动把该章节的草莓计数改对。</p>
+    <div class="tiles mini" id="cleanSummary"></div>
+    <p class="sub" style="margin:-4px 0 10px;font-size:12px">表格可左右滑动；「疑似外部地图」是 SID 不像原版章节的条目。</p>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:30px"></th>
+            <th>章节 SID</th>
+            <th>面</th>
+            <th style="text-align:right">草莓计数</th>
+            <th style="text-align:right">逐颗记录</th>
+            <th>状态</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="cleanBody"></tbody>
+      </table>
+    </div>
+    <div class="quick" id="cleanActions"></div>
+    <div id="cleanDetail"></div>
+  </section>
+
+  <!-- ===== 批量修改 ===== -->
+  <section class="card hidden" id="cardBatch">
+    <h3><span class="dot"></span>批量修改</h3>
+    <p class="sub">按字段名一次改一批，字段名不区分大小写，多个用逗号分隔。</p>
+    <div class="form">
+      <div class="fld">
+        <label for="batchNames">字段名</label>
+        <input type="text" id="batchNames" placeholder="Deaths, BestTime, TimePlayed">
+      </div>
+      <div class="fld">
+        <label for="batchScope">范围</label>
+        <select id="batchScope">
+          <option value="all">全部字段</option>
+          <option value="areas">仅在章节统计里</option>
+        </select>
+      </div>
+      <div class="fld">
+        <label for="batchValue">改成</label>
+        <input type="text" id="batchValue" placeholder="0">
+      </div>
+    </div>
+    <div class="quick" id="batchActions"></div>
+    <div id="batchPreview"></div>
+  </section>
+
+  <!-- ===== 全部字段 ===== -->
+  <section class="card hidden" id="cardAll">
+    <h3><span class="dot"></span>全部字段</h3>
+    <p class="sub">上面没覆盖到的解锁标记、诗篇、变体开关之类，都能在这里直接改。</p>
+    <div class="searchrow">
+      <input type="text" id="filter" placeholder="搜索字段名或路径，例如 Unlocked、Golden、Poem…">
+      <span class="cnt" id="filterCnt"></span>
+    </div>
+    <div class="flist" id="flist"></div>
+    <button class="btn more hidden" id="btnMore">显示更多</button>
+  </section>
+
+  <footer>
+    <div class="credit">美术素材：Celeste 官方宣传美术（Maddy Makes Games / Extremely OK Games），仅作本工具的装饰性背景，与官方无关</div>
+    存档位置：Windows 为 <b>%AppData%/Celeste/Saves/</b>，macOS 为 <b>~/Library/Application Support/Celeste/Saves/</b>，Linux 为 <b>~/.local/share/Celeste/Saves/</b><br>
+    修改前请先备份原文件；本工具只做文本级编辑，不做格式校验。
+  </footer>
+</div>
+
+<div class="artmask" id="artMask"></div>
+<div class="artpanel" id="artPanel">
+  <div class="arthead">
+    <b>换背景图</b>
+    <button class="btn sm ghost" id="artClose">关闭</button>
+  </div>
+
+  <div class="artsec">
+    <div class="lab">预设</div>
+    <div class="presets">
+      <button class="preset" data-mode="default">
+        <img src="assets/hero-mobile.jpg" alt="">
+        <span>官方竖版</span>
+      </button>
+      <button class="preset" data-mode="banner">
+        <img src="assets/banner.jpg" alt="">
+        <span>官方主视觉</span>
+      </button>
+      <button class="preset" data-mode="none">
+        <span class="ph">纯渐变</span>
+        <span>不要图</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="artsec">
+    <div class="lab">用你自己的图</div>
+    <div class="row">
+      <button class="btn sm" id="artPick">选择本地图片</button>
+      <span class="artnote" id="artNote">只存在你自己的浏览器里，不会上传</span>
+      <input type="file" id="artFile" accept="image/*" hidden>
+    </div>
+  </div>
+
+  <div class="artsec">
+    <div class="lab">作用位置</div>
+    <select id="artTarget">
+      <option value="both">首屏 + 概览横幅</option>
+      <option value="hero">只换首屏</option>
+      <option value="banner">只换概览横幅</option>
+    </select>
+  </div>
+
+  <div class="artsec">
+    <div class="lab">透明度 <span id="artOpacityVal">72%</span></div>
+    <input type="range" id="artOpacity" min="0" max="100" value="72">
+  </div>
+
+  <div class="artsec">
+    <div class="lab">模糊 <span id="artBlurVal">0px</span></div>
+    <input type="range" id="artBlur" min="0" max="12" value="0">
+  </div>
+
+  <div class="artfoot">
+    <button class="btn sm ghost" id="artReset">恢复官方默认</button>
+    <span class="artnote">设置会记在这台设备的浏览器里</span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= 状态 ================= */
+  var S = {
+    doc:null, leafs:[], raw:"", origRaw:"", decl:"", fileName:"", dirty:false,
+    structural:[], openKey:"", autoBackup:true, areaSel:{}, areaFields:{ Deaths:true, Berries:true }
+  };
+  var FIELD_ROWS = [];      // 全部字段行
+  var FIELD_LIMIT = 200;    // 每次展示条数
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ================= 小工具 ================= */
+  var toastTimer = null;
+  function toast(msg, bad){
+    var t = $("toast");
+    t.textContent = msg;
+    t.className = "toast show" + (bad ? " bad" : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.className = "toast" + (bad ? " bad" : ""); }, 2600);
+  }
+  function esc(s){
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+  function lname(el){ return el.localName || el.nodeName; }
+  function isLeaf(el){ return el.children && el.children.length === 0; }
+
+  function walkLeafs(root, path, out){
+    var kids = root.children;
+    var hasEl = false;
+    for (var i = 0; i < kids.length; i++){
+      hasEl = true;
+      var c = kids[i];
+      walkLeafs(c, path ? path + "/" + lname(c) : lname(c), out);
+    }
+    if (!hasEl) out.push({ el: root, path: path, name: lname(root) });
+  }
+
+  function leafName(el){ return lname(el); }
+  function leafVal(el){ return (el.textContent || "").trim(); }
+
+  // 按字段名找叶子节点，优先层级最浅的那一个
+  function findLeaf(names){
+    if (!names) return null;
+    if (typeof names === "string") names = [names];
+    var best = null, bestDepth = 1e9;
+    for (var i = 0; i < names.length; i++){
+      var target = names[i].toLowerCase();
+      for (var j = 0; j < S.leafs.length; j++){
+        var l = S.leafs[j];
+        if (l.name.toLowerCase() !== target) continue;
+        var d = l.path.split("/").length;
+        if (d < bestDepth){ best = l; bestDepth = d; }
+      }
+    }
+    return best;
+  }
+
+  function setLeaf(leaf, val){
+    leaf.el.textContent = String(val);
+    markDirty();
+  }
+
+  function markDirty(){
+    S.dirty = true;
+    document.body.classList.add("dirty");
+    $("btnSave").disabled = false;
+    refreshChanges();
+    scheduleSnapshot();
+  }
+  function clearDirty(){
+    S.dirty = false;
+    document.body.classList.remove("dirty");
+  }
+
+  // 时间：Celeste 用 100ns 计时单位存储
+  function ticksToParts(t){
+    t = Math.max(0, Math.floor(t));
+    var totalSec = Math.floor(t / 10000000);
+    return {
+      h: Math.floor(totalSec / 3600),
+      m: Math.floor(totalSec % 3600 / 60),
+      s: totalSec % 60,
+      totalSec: totalSec
+    };
+  }
+  function fmtDuration(t){
+    var p = ticksToParts(t);
+    var pad = function(n){ return n < 10 ? "0" + n : "" + n; };
+    return p.h + ":" + pad(p.m) + ":" + pad(p.s);
+  }
+  function fmtNum(n){
+    n = Number(n);
+    if (isNaN(n)) return String(n);
+    return n.toLocaleString("en-US");
+  }
+
+  /* ================= 解析 ================= */
+  function loadText(text, fileName, silentToast, origText){
+    text = String(text).replace(/^\uFEFF/, "");
+    $("errBox").innerHTML = "";
+
+    if (text.indexOf("\u0000") !== -1 || text.trim().length < 8){
+      showError("这不是可读的 XML 存档。看起来是 Celeste 1.0–1.3 的旧版二进制存档（文件里有大量不可见字节），本工具只处理 1.4 之后的 XML 存档。");
+      return false;
+    }
+    if (text.trim().charAt(0) !== "<"){
+      showError("文件开头不是 XML 标记，可能不是 Celeste 存档。请确认选的是 Saves 目录下的 0.celeste / 1.celeste。");
+      return false;
+    }
+
+    var declMatch = text.match(/^\s*(<\?xml[^>]*\?>)/);
+    var doc;
+    try{
+      doc = new DOMParser().parseFromString(text, "application/xml");
+    }catch(e){
+      showError("XML 解析失败：" + e.message);
+      return false;
+    }
+    var perr = doc.getElementsByTagName("parsererror");
+    if (perr && perr.length){
+      showError("XML 解析失败，文件可能不完整或已被其他工具改坏。");
+      return false;
+    }
+    if (!doc.documentElement){
+      showError("没有找到 XML 根节点。");
+      return false;
+    }
+
+    S.doc = doc;
+    S.raw = text;
+    S.origRaw = origText || text;
+    S.decl = declMatch ? declMatch[1] : '<?xml version="1.0" encoding="utf-8"?>';
+    S.fileName = fileName || "0.celeste";
+    S.structural = [];
+    S.openKey = "";
+    S.areaSel = {};
+    S.leafs = [];
+    walkLeafs(doc.documentElement, lname(doc.documentElement), S.leafs);
+    var origMap = null;
+    if (origText && origText !== text){
+      try{
+        var od = new DOMParser().parseFromString(origText, "application/xml");
+        if (!od.getElementsByTagName("parsererror").length && od.documentElement){
+          origMap = {};
+          var ol = [];
+          walkLeafs(od.documentElement, lname(od.documentElement), ol);
+          // 同名路径可能重复（多个 Area），按出现顺序逐一对应
+          ol.forEach(function(x){
+            if (!origMap[x.path]) origMap[x.path] = [];
+            origMap[x.path].push((x.el.textContent || "").trim());
+          });
+        }
+      }catch(e){ origMap = null; }
+    }
+    var used = {};
+    S.leafs.forEach(function(l){
+      var cur = (l.el.textContent || "").trim();
+      if (origMap && origMap[l.path]){
+        var i = used[l.path] || 0;
+        used[l.path] = i + 1;
+        l.el.__orig = (i < origMap[l.path].length) ? origMap[l.path][i] : cur;
+      } else {
+        l.el.__orig = cur;
+      }
+    });
+
+    clearDirty();
+    document.body.classList.add("loaded");
+    $("fileName").textContent = S.fileName;
+    $("btnSave").disabled = false;
+    ["cardOverview","cardChanges","cardCommon","cardAreas","cardClean","cardHealth","cardBatch","cardAll"].forEach(function(id){ $(id).classList.remove("hidden"); });
+
+    renderOverview();
+    renderCommon();
+    renderAssist();
+    renderAreas();
+    renderClean();
+    renderHealth();
+    renderBatch();
+    renderAll();
+    refreshChanges();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (!silentToast) toast("已读取 " + S.fileName + " · " + S.leafs.length + " 个字段");
+    return true;
+  }
+
+  function showError(msg){
+    $("errBox").innerHTML = '<div class="note err" style="margin-top:16px"><span class="ic">⚠</span><span>' + esc(msg) + '</span></div>';
+    toast("读取失败，请查看提示", true);
+  }
+
+  /* ================= 概览 ================= */
+  function renderOverview(){
+    var tiles = [];
+    var nameL = findLeaf("Name");
+    var redL  = findLeaf(["TotalStrawberries","Strawberries"]);
+    var goldL = findLeaf(["TotalGoldenStrawberries","GoldenStrawberries"]);
+    var deadL = findLeaf(["TotalDeaths","Deaths"]);
+    var dashL = findLeaf("TotalDashes");
+    var jumpL = findLeaf("TotalJumps");
+    var timeL = findLeaf("TimePlayed");
+    var areaL = findLeaf("UnlockedAreas");
+
+    if (nameL) tiles.push({ cls:"", k:"存档名", v: leafVal(nameL.el) || "未命名" });
+    if (redL)  tiles.push({ cls:"berry", k:"红草莓", v: fmtNum(leafVal(redL.el)), u: "/ 175" });
+    if (goldL) tiles.push({ cls:"gold", k:"金草莓", v: fmtNum(leafVal(goldL.el)) });
+    if (deadL) tiles.push({ cls:"", k:"总死亡", v: fmtNum(leafVal(deadL.el)) });
+    if (dashL) tiles.push({ cls:"dash", k:"总冲刺", v: fmtNum(leafVal(dashL.el)) });
+    if (jumpL) tiles.push({ cls:"", k:"总跳跃", v: fmtNum(leafVal(jumpL.el)) });
+    if (timeL) tiles.push({ cls:"", k:"游玩时长", v: fmtDuration(Number(leafVal(timeL.el)) || 0) });
+    if (areaL) tiles.push({ cls:"", k:"已解锁章节", v: fmtNum(leafVal(areaL.el)) });
+
+    if (!tiles.length){
+      tiles.push({ cls:"", k:"根节点", v: lname(S.doc.documentElement) });
+    }
+
+    var html = "";
+    tiles.forEach(function(t){
+      html += '<div class="tile ' + t.cls + '"><div class="k">' + esc(t.k) + '</div><div class="v">' +
+              esc(t.v) + (t.u ? '<span class="u">' + esc(t.u) + '</span>' : '') + '</div></div>';
+    });
+    $("tiles").innerHTML = html;
+
+    var sub = S.fileName + " · 根节点 " + lname(S.doc.documentElement) + " · 共 " + S.leafs.length + " 个字段";
+    if (timeL) sub += " · 时长按 100ns 计时单位换算";
+    $("ovSub").textContent = sub;
+  }
+
+  /* ================= 常用数值 ================= */
+  var COMMON = [
+    { names:["Name"], label:"存档名", type:"text" },
+    { names:["TotalStrawberries","Strawberries"], label:"红草莓总数", type:"int" },
+    { names:["TotalGoldenStrawberries","GoldenStrawberries"], label:"金草莓总数", type:"int" },
+    { names:["TotalDeaths","Deaths"], label:"总死亡次数", type:"int" },
+    { names:["TotalDashes"], label:"总冲刺次数", type:"int" },
+    { names:["TotalJumps"], label:"总跳跃次数", type:"int" },
+    { names:["UnlockedAreas"], label:"已解锁章节数", type:"int" }
+  ];
+
+  function renderCommon(){
+    var box = $("commonForm");
+    box.innerHTML = "";
+    var qbox = $("quickActions");
+    qbox.innerHTML = "";
+
+    COMMON.forEach(function(def){
+      var leaf = findLeaf(def.names);
+      if (!leaf) return;
+      var fld = document.createElement("div");
+      fld.className = "fld";
+      var id = "f_" + def.names[0];
+      fld.innerHTML = '<label for="' + id + '">' + esc(def.label) + '</label>';
+      var inp = document.createElement("input");
+      inp.id = id;
+      inp.type = "text";
+      if (def.type === "int") inp.setAttribute("inputmode", "numeric");
+      inp.value = leafVal(leaf.el);
+      inp.dataset.orig = inp.value;
+      inp.addEventListener("change", function(){
+        var v = inp.value.trim();
+        if (def.type === "int"){
+          if (!/^-?\d+$/.test(v)){
+            toast("「" + def.label + "」只能填整数", true);
+            inp.value = inp.dataset.orig;
+            return;
+          }
+          v = String(parseInt(v, 10));
+          inp.value = v;
+        }
+        setLeaf(leaf, v);
+        inp.classList.toggle("changed", v !== inp.dataset.orig);
+        renderOverview();
+      });
+      fld.appendChild(inp);
+      box.appendChild(fld);
+    });
+
+    // 游玩时长
+    var timeLeaf = findLeaf("TimePlayed");
+    if (timeLeaf){
+      var fld = document.createElement("div");
+      fld.className = "fld";
+      fld.innerHTML = '<label>游玩时长</label>';
+      var trio = document.createElement("div");
+      trio.className = "trio";
+      var parts = ticksToParts(Number(leafVal(timeLeaf.el)) || 0);
+      [["h", parts.h, "时"], ["m", parts.m, "分"], ["s", parts.s, "秒"]].forEach(function(p){
+        var i = document.createElement("input");
+        i.type = "text"; i.inputMode = "numeric";
+        i.value = p[1]; i.dataset.unit = p[0]; i.style.textAlign = "center";
+        i.addEventListener("change", function(){
+          var v = parseInt(i.value, 10);
+          if (isNaN(v) || v < 0){ toast("请填 0 或正整数", true); i.value = p[1]; return; }
+          var h = parseInt(trio.querySelector('[data-unit="h"]').value, 10) || 0;
+          var m = parseInt(trio.querySelector('[data-unit="m"]').value, 10) || 0;
+          var s = parseInt(trio.querySelector('[data-unit="s"]').value, 10) || 0;
+          setLeaf(timeLeaf, (h * 3600 + m * 60 + s) * 10000000);
+          renderOverview();
+          toast("游玩时长已改为 " + h + ":" + (m<10?"0":"") + m + ":" + (s<10?"0":"") + s);
+        });
+        trio.appendChild(i);
+        var u = document.createElement("span");
+        u.className = "unit"; u.textContent = p[2];
+        trio.appendChild(u);
+      });
+      fld.appendChild(trio);
+      box.appendChild(fld);
+    }
+
+    // 快捷操作
+    var deadLeaf = findLeaf(["TotalDeaths","Deaths"]);
+    var statLeafs = [
+      { leaf: findLeaf(["TotalDeaths"]), label:"总死亡" },
+      { leaf: findLeaf("TotalDashes"), label:"总冲刺" },
+      { leaf: findLeaf("TotalJumps"), label:"总跳跃" }
+    ].filter(function(x){ return !!x.leaf; });
+
+    if (statLeafs.length){
+      var b = document.createElement("button");
+      b.className = "btn sm ghost";
+      b.textContent = "统计数字归零";
+      b.addEventListener("click", function(){
+        statLeafs.forEach(function(x){
+          x.leaf.el.textContent = "0";
+          var i = $("f_" + leafName(x.leaf.el));
+          if (i){ i.value = "0"; i.classList.toggle("changed", i.dataset.orig !== "0"); }
+        });
+        markDirty(); renderOverview();
+        toast("死亡 / 冲刺 / 跳跃已归零（只影响展示统计）");
+      });
+      qbox.appendChild(b);
+    }
+
+    var sticky = document.createElement("button");
+    sticky.className = "btn sm ghost";
+    sticky.textContent = "恢复读取时的内容";
+    sticky.addEventListener("click", function(){
+      loadText(S.origRaw, S.fileName, true);
+      toast("已恢复到刚读取时的状态");
+    });
+    qbox.appendChild(sticky);
+
+    var xmlBtn = document.createElement("button");
+    xmlBtn.className = "btn sm ghost";
+    xmlBtn.textContent = "复制当前 XML";
+    xmlBtn.addEventListener("click", function(){
+      var xml = buildXml();
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(xml).then(function(){ toast("完整 XML 已复制到剪贴板"); },
+          function(){ toast("复制失败，请用下载按钮", true); });
+      } else {
+        toast("当前浏览器不支持剪贴板，请用下载按钮", true);
+      }
+    });
+    qbox.appendChild(xmlBtn);
+  }
+
+  /* ================= 辅助选项 ================= */
+  function renderAssist(){
+    var box = $("assistForm");
+    box.innerHTML = "";
+    var card = $("cardAssist");
+
+    var assistMode = findLeaf("AssistMode");
+    var container = null;
+    var all = S.doc.getElementsByTagName("*");
+    for (var i = 0; i < all.length; i++){
+      if (/^(Assists|Assist)$/i.test(lname(all[i]))){ container = all[i]; break; }
+    }
+
+    var items = [];
+    if (assistMode) items.push({ leaf: assistMode, label: "启用辅助模式" });
+    if (container){
+      var kids = container.children;
+      for (var j = 0; j < kids.length; j++){
+        var k = kids[j];
+        if (!isLeaf(k)) continue;
+        var v = leafVal(k).toLowerCase();
+        if (v === "true" || v === "false") items.push({ leaf: { el: k, path: "", name: lname(k) }, label: lname(k) });
+      }
+    }
+
+    if (!items.length){ card.classList.add("hidden"); return; }
+    card.classList.remove("hidden");
+
+    var LABELS = {
+      Invincible: "无敌",
+      DashAssist: "冲刺辅助",
+      InfiniteStamina: "无限体力",
+      DashAssistMode: "冲刺辅助",
+      ThreeSixtyDash: "八向冲刺"
+    };
+
+    items.forEach(function(it){
+      var wrap = document.createElement("label");
+      wrap.className = "switch";
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = leafVal(it.leaf.el).toLowerCase() === "true";
+      cb.addEventListener("change", function(){
+        it.leaf.el.textContent = cb.checked ? "true" : "false";
+        markDirty();
+        toast((LABELS[it.label] || it.label) + "：" + (cb.checked ? "开" : "关"));
+      });
+      var sp = document.createElement("span");
+      sp.textContent = LABELS[it.label] || it.label;
+      wrap.appendChild(cb); wrap.appendChild(sp);
+      box.appendChild(wrap);
+    });
+  }
+
+  /* ================= 章节明细 ================= */
+  function renderAreas(){
+    var body = $("areaBody");
+    body.innerHTML = "";
+    var areas = collectAreas();
+    if (!areas.length){ $("cardAreas").classList.add("hidden"); return; }
+    $("cardAreas").classList.remove("hidden");
+
+    var shown = 0;
+    areas = areas.slice().sort(function(x, y){
+      var cx = chapterInfo(x.sid, x.mode), cy = chapterInfo(y.sid, y.mode);
+      if (!cx || !cy) return (!cx && !cy) ? 0 : (cx ? -1 : 1);
+      return cx.num - cy.num || "ABC".indexOf(cx.side) - "ABC".indexOf(cy.side);
+    });
+    areas.forEach(function(a, idx){
+      var tr = document.createElement("tr");
+      tr.className = "cleanrow";
+
+      var tdChk = document.createElement("td");
+      var chk = document.createElement("input");
+      chk.type = "checkbox";
+      chk.checked = !!S.areaSel[a.key];
+      chk.addEventListener("change", function(){
+        if (chk.checked) S.areaSel[a.key] = true; else delete S.areaSel[a.key];
+        updateAreaSelCount();
+      });
+      tdChk.appendChild(chk);
+
+      var tdIdx = document.createElement("td");
+      tdIdx.className = "num";
+      tdIdx.style.color = "#666c86";
+      tdIdx.textContent = String(idx + 1);
+
+      var ci = chapterInfo(a.sid, a.mode);
+      var tdName = document.createElement("td");
+      tdName.className = "areaSid";
+      if (ci){
+        tdName.innerHTML = '<b class="chLbl">' + ci.label + '</b><i class="chSid">SID ' +
+          esc(a.sid) + (a.mode === "" ? "" : " · Mode " + esc(a.mode)) + '</i>';
+        tdName.title = "章节 " + ci.label + "（SID " + a.sid + (a.mode === "" ? "" : "，Mode " + a.mode) + "）";
+      } else if (a.sid && !isVanillaSid(a.sid)){
+        tdName.innerHTML = '<b class="chLbl ext">外部</b><i class="chSid">' + esc(a.sid) + '</i>';
+        tdName.title = a.sid;
+      } else {
+        tdName.textContent = a.sid || ("Area " + (idx + 1));
+        tdName.title = a.sid;
+      }
+
+      var tdMode = document.createElement("td");
+      var ms = document.createElement("span");
+      ms.className = "tag " + (a.mode === "1" ? "ok" : a.mode === "2" ? "warn" : "dim");
+      ms.textContent = MODE_TXT[a.mode] || (a.mode === "" ? "—" : a.mode);
+      tdMode.appendChild(ms);
+
+      tr.appendChild(tdChk); tr.appendChild(tdIdx); tr.appendChild(tdName); tr.appendChild(tdMode);
+
+      [["Deaths", a.deaths], ["Berries", a.berriesLeaf]].forEach(function(pair){
+        var td = document.createElement("td");
+        td.className = "num";
+        if (pair[1]){
+          var inp = document.createElement("input");
+          inp.type = "text"; inp.setAttribute("inputmode", "numeric");
+          inp.value = leafVal(pair[1]);
+          inp.addEventListener("change", function(){
+            var v = inp.value.trim();
+            if (!/^-?\d+$/.test(v)){
+              toast("只能填整数", true); inp.value = leafVal(pair[1]); return;
+            }
+            pair[1].textContent = v;
+            markDirty();
+            renderOverview();
+          });
+          td.appendChild(inp);
+        } else {
+          td.textContent = "—";
+        }
+        tr.appendChild(td);
+      });
+
+      var tdTime = document.createElement("td");
+      tdTime.className = "num";
+      tdTime.textContent = a.time ? fmtDuration(Number(leafVal(a.time)) || 0) : "—";
+      tr.appendChild(tdTime);
+
+      body.appendChild(tr);
+      shown++;
+    });
+
+    $("areaSub").textContent = "共 " + shown + " 个章节条目 · 表格里可直接改，也能勾选后按字段批量套值";
+    renderAreaMissing(areas);
+    updateAreaSelCount();
+  }
+
+  // 官方 25 章（1-9A、1-8B、1-8C）里哪些条目缺
+  function renderAreaMissing(areas){
+    var el = $("areaMiss");
+    if (!el) return;
+    var have = {};
+    areas.forEach(function(a){
+      var ci = chapterInfo(a.sid, a.mode);
+      if (ci) have[ci.label] = true;
+    });
+    var need = [];
+    for (var n = 1; n <= 9; n++) need.push(n + "A");
+    for (n = 1; n <= 8; n++){ need.push(n + "B"); need.push(n + "C"); }
+    var miss = need.filter(function(k){ return !have[k]; });
+    if (!miss.length){
+      el.innerHTML = '<span style="color:#7ee0b8">✓ 官方 25 章（9 个 A 面 + 8 个 B 面 + 8 个 C 面）条目齐全，都能直接改。</span>';
+      return;
+    }
+    el.innerHTML = '存档里还缺 ' + miss.length + ' 个官方章节条目：<b style="color:#e8c46a">' +
+      esc(miss.join("、")) + '</b>。游戏只给进过的面写记录，先进该面再存一次档就会出现，之后这里就能改。';
+  }
+
+  function updateAreaSelCount(){
+    var n = Object.keys(S.areaSel).filter(function(k){ return S.areaSel[k]; }).length;
+    var el = $("areaSelCnt");
+    if (el) el.textContent = "已选 " + n + " 章";
+    var b = $("btnApplyAreas");
+    if (b) b.disabled = n === 0;
+  }
+
+  function bindAreaTools(){
+    var chips = document.querySelectorAll("#areaFields .chip");
+    for (var i = 0; i < chips.length; i++){
+      (function(chip){
+        chip.addEventListener("click", function(){
+          var f = chip.dataset.f;
+          S.areaFields[f] = !S.areaFields[f];
+          chip.classList.toggle("on", !!S.areaFields[f]);
+          var hint = $("areaHint");
+          if (hint){
+            var picked = Object.keys(S.areaFields).filter(function(k){ return S.areaFields[k]; });
+            hint.textContent = picked.indexOf("TimePlayed") !== -1
+              ? "「用时」按小时填（可带小数），其他按次数 / 颗数填。"
+              : "按次数 / 颗数填。";
+          }
+        });
+      })(chips[i]);
+    }
+
+    $("btnSelAll").addEventListener("click", function(){
+      S.areaSel = {};
+      collectAreas().forEach(function(a){ if (!a.sid || isVanillaSid(a.sid)) S.areaSel[a.key] = true; });
+      renderAreas();
+    });
+    [["btnSelA","A"],["btnSelB","B"],["btnSelC","C"]].forEach(function(pair){
+      $(pair[0]).addEventListener("click", function(){
+        S.areaSel = {};
+        var found = 0;
+        collectAreas().forEach(function(a){
+          var ci = chapterInfo(a.sid, a.mode);
+          if (ci && ci.side === pair[1]){ S.areaSel[a.key] = true; found++; }
+        });
+        renderAreas();
+        if (!found) toast("这份存档里没有 " + pair[1] + " 面条目（先到游戏里进一次该面再存档）", true);
+      });
+    });
+    $("btnSelNone").addEventListener("click", function(){
+      S.areaSel = {};
+      renderAreas();
+    });
+
+    $("btnApplyAreas").addEventListener("click", function(){
+      var keys = Object.keys(S.areaSel).filter(function(k){ return S.areaSel[k]; });
+      if (!keys.length){ toast("先勾选要改的章节", true); return; }
+      var raw = $("areaValue").value.trim();
+      if (!/^-?\d+(\.\d+)?$/.test(raw)){ toast("填一个数字", true); return; }
+      var val = Number(raw);
+      var fields = Object.keys(S.areaFields).filter(function(k){ return S.areaFields[k]; });
+      if (!fields.length){ toast("至少选一个字段", true); return; }
+
+      var n = 0;
+      collectAreas().forEach(function(a){
+        if (keys.indexOf(a.key) === -1) return;
+        fields.forEach(function(f){
+          if (f === "Deaths" && a.deaths){ a.deaths.textContent = String(Math.round(val)); n++; }
+          else if (f === "Berries" && a.berriesLeaf){ a.berriesLeaf.textContent = String(Math.round(val)); n++; }
+          else if (f === "BestTime" && a.best){ a.best.textContent = String(Math.round(val * 3600 * 10000000)); n++; }
+          else if (f === "TimePlayed" && a.time){ a.time.textContent = String(Math.round(val * 3600 * 10000000)); n++; }
+        });
+      });
+      if (!n){ toast("选中的章节里没有这些字段", true); return; }
+      markDirty();
+      refreshAllViews();
+      toast("已改 " + n + " 个字段");
+    });
+  }
+
+  /* ================= 污染清理 ================= */
+  var MODE_TXT = { "0":"A 面", "1":"B 面", "2":"C 面" };
+
+  // 收集每个章节条目的数据（含逐颗草莓记录）
+  function collectAreas(){
+    var all = S.doc.getElementsByTagName("*");
+    var picks = [], i;
+    for (i = 0; i < all.length; i++){ if (/^area$/i.test(lname(all[i]))) picks.push(all[i]); }
+    if (!picks.length){
+      for (i = 0; i < all.length; i++){ if (/^areastats$/i.test(lname(all[i]))) picks.push(all[i]); }
+    }
+
+    var out = [];
+    picks.forEach(function(ael, idx){
+      var map = {};
+      (function rec(n){
+        for (var k = 0; k < n.children.length; k++){
+          var c = n.children[k];
+          if (isLeaf(c)){
+            var nm = lname(c);
+            if (!(nm in map)) map[nm] = c;
+          } else rec(c);
+        }
+      })(ael);
+
+      var records = [];
+      (function scan(n){
+        for (var k = 0; k < n.children.length; k++){
+          var c = n.children[k];
+          if (/^strawberr(y|ies)$/i.test(lname(c)) && c.children.length){
+            for (var j = 0; j < c.children.length; j++){
+              var r = c.children[j];
+              var lv = "", id = "";
+              for (var m = 0; m < r.children.length; m++){
+                var rn = lname(r.children[m]).toLowerCase();
+                if (rn === "level" || rn === "sid") lv = (r.children[m].textContent || "").trim();
+                if (rn === "id") id = (r.children[m].textContent || "").trim();
+              }
+              if (!id) id = (r.textContent || "").trim();
+              records.push({ el: r, level: lv, id: id, container: c });
+            }
+            continue;
+          }
+          if (c.children.length) scan(c);
+        }
+      })(ael);
+
+      var sidLeaf = map["SID"] || map["AreaID"] || map["Name"] || map["FileName"] || null;
+      var sid = sidLeaf ? leafVal(sidLeaf) : "";
+      out.push({
+        el: ael, idx: idx, sid: sid,
+        mode: map["Mode"] ? leafVal(map["Mode"]) : "",
+        berriesLeaf: map["Berries"] || null,
+        deaths: map["Deaths"] || null,
+        time: map["TimePlayed"] || null,
+        best: map["BestTime"] || null,
+        records: records,
+        key: sid + "|" + (map["Mode"] ? leafVal(map["Mode"]) : "")
+      });
+    });
+    return out;
+  }
+
+  function isVanillaSid(sid){ return /^\d{1,2}[AaBbCcHhGg]?$/.test(sid); }
+
+  // 把 SID / Mode 归一成 1A / 1B / 1C 这种标签（1-9 为 A 面，B/C 面只到 8）
+  function chapterInfo(sid, mode){
+    var m = /^(\d{1,2})([A-Za-z]*)$/.exec(sid || "");
+    if (!m) return null;
+    var num = parseInt(m[1], 10), suf = (m[2] || "").toUpperCase(), side = "";
+    if (suf.indexOf("H") !== -1 || suf.indexOf("B") !== -1) side = "B";
+    else if (suf.indexOf("G") !== -1 || suf.indexOf("C") !== -1) side = "C";
+    else if (suf.indexOf("A") !== -1) side = "A";
+    else side = mode === "1" ? "B" : mode === "2" ? "C" : "A";
+    if (!(num >= 1 && num <= 9)) return null;
+    if (side !== "A" && num > 8) return null;
+    return { num: num, side: side, label: num + side };
+  }
+
+  // 结构改动（删除节点）也进改动清单，可撤销
+  function removeNode(el, label){
+    var rec = { label: label, node: el, parent: el.parentNode, next: el.nextSibling };
+    rec.undo = function(){
+      if (rec.next && rec.next.parentNode === rec.parent) rec.parent.insertBefore(rec.node, rec.next);
+      else rec.parent.appendChild(rec.node);
+    };
+    if (rec.parent) rec.parent.removeChild(el);
+    S.structural.push(rec);
+  }
+
+  // 节点增删后重建索引（保留原有 __orig，新节点以当前值为基准）
+  function reindex(){
+    S.leafs = [];
+    walkLeafs(S.doc.documentElement, lname(S.doc.documentElement), S.leafs);
+    S.leafs.forEach(function(l){
+      if (l.el.__orig === undefined) l.el.__orig = (l.el.textContent || "").trim();
+    });
+  }
+
+  function syncBerries(area, count){
+    if (!area.berriesLeaf) return;
+    area.berriesLeaf.textContent = String(Math.max(0, count));
+  }
+
+  function renderClean(){
+    var body = $("cleanBody"), sum = $("cleanSummary");
+    body.innerHTML = "";
+    $("cleanDetail").innerHTML = "";
+
+    var areas = collectAreas();
+    if (!areas.length){ $("cardClean").classList.add("hidden"); return; }
+    $("cardClean").classList.remove("hidden");
+
+    // 重复记录统计
+    var seen = {}, dupKeys = {};
+    areas.forEach(function(a){
+      a.records.forEach(function(r){
+        var k = (r.level || a.sid) + "#" + r.id;
+        seen[k] = (seen[k] || 0) + 1;
+        if (seen[k] > 1) dupKeys[k] = true;
+      });
+    });
+
+    var nonVanilla = 0, mismatched = 0, withRecords = 0, problem = 0;
+    areas.forEach(function(a){
+      a.nonVanilla = a.sid !== "" && !isVanillaSid(a.sid);
+      a.berrVal = a.berriesLeaf ? Number(leafVal(a.berriesLeaf)) || 0 : 0;
+      a.recCount = a.records.length;
+      a.dup = a.records.some(function(r){ return dupKeys[(r.level || a.sid) + "#" + r.id]; });
+      a.mismatch = a.recCount > 0 && a.berrVal !== a.recCount;
+      if (a.nonVanilla) nonVanilla++;
+      if (a.mismatch) mismatched++;
+      if (a.recCount) withRecords++;
+      if (a.nonVanilla || a.mismatch || a.dup) problem++;
+    });
+
+    $("cleanCount").textContent = problem;
+    $("cleanCount").classList.toggle("zero", problem === 0);
+
+    sum.innerHTML =
+      '<div class="tile"><div class="k">章节条目</div><div class="v">' + areas.length + '</div></div>' +
+      '<div class="tile"><div class="k">疑似外部地图</div><div class="v">' + nonVanilla + '</div></div>' +
+      '<div class="tile"><div class="k">带逐颗记录</div><div class="v">' + withRecords + '</div></div>' +
+      '<div class="tile"><div class="k">需要处理</div><div class="v">' + problem + '</div></div>';
+
+    areas.forEach(function(a){
+      var tr = document.createElement("tr");
+      tr.className = "cleanrow";
+
+      var tdChk = document.createElement("td");
+      var chk = document.createElement("input");
+      chk.type = "checkbox";
+      chk.dataset.key = a.key;
+      if (a.nonVanilla || a.mismatch || a.dup) chk.checked = false;
+      tdChk.appendChild(chk);
+
+      var tdSid = document.createElement("td");
+      tdSid.textContent = a.sid || ("（无 SID #" + (a.idx + 1) + "）");
+      tdSid.title = a.sid;
+      tdSid.style.maxWidth = "260px";
+      tdSid.style.overflow = "hidden";
+      tdSid.style.textOverflow = "ellipsis";
+
+      var tdMode = document.createElement("td");
+      var md = document.createElement("span");
+      md.className = "tag dim";
+      md.textContent = MODE_TXT[a.mode] || (a.mode === "" ? "—" : a.mode);
+      tdMode.appendChild(md);
+
+      var tdB = document.createElement("td");
+      tdB.className = "num";
+      tdB.textContent = a.berriesLeaf ? String(a.berrVal) : "—";
+
+      var tdR = document.createElement("td");
+      tdR.className = "num";
+      tdR.textContent = a.recCount ? String(a.recCount) : "—";
+
+      var tdTag = document.createElement("td");
+      var tags = [];
+      if (a.nonVanilla) tags.push('<span class="tag bad">疑似外部地图</span>');
+      if (a.mismatch) tags.push('<span class="tag warn">计数 ' + a.berrVal + ' ≠ 记录 ' + a.recCount + '</span>');
+      if (a.dup) tags.push('<span class="tag warn">记录重复</span>');
+      if (!tags.length) tags.push(a.recCount ? '<span class="tag ok">一致</span>' : '<span class="tag dim">仅计数</span>');
+      tdTag.innerHTML = tags.join(" ");
+
+      var tdOp = document.createElement("td");
+      if (a.recCount){
+        var bView = document.createElement("button");
+        bView.className = "btn sm ghost";
+        bView.textContent = "看记录";
+        bView.addEventListener("pointerdown", function(ev){
+          ev.preventDefault();
+          S.openKey = (S.openKey === a.key) ? "" : a.key;
+          renderClean();
+          if (S.openKey){
+            var d = $("cleanDetail");
+            if (d) d.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          }
+        });
+        tdOp.appendChild(bView);
+      } else {
+        tdOp.innerHTML = '<span style="font-size:12px;color:#6f7590">无逐颗记录</span>';
+      }
+
+      tr.appendChild(tdChk); tr.appendChild(tdSid); tr.appendChild(tdMode);
+      tr.appendChild(tdB); tr.appendChild(tdR); tr.appendChild(tdTag); tr.appendChild(tdOp);
+      body.appendChild(tr);
+    });
+
+    renderCleanActions(areas);
+    if (!withRecords){
+      var note = document.createElement("div");
+      note.className = "note";
+      note.style.marginTop = "12px";
+      note.innerHTML = '<span class="ic">ℹ</span><span>这份存档里没找到逐颗草莓记录（游戏可能只存了每章计数）。这种情况下只能改计数、删整条章节记录；如果确实有记录却没显示，可以把 &lt;Areas&gt; 那段发我，我按你的实际结构适配。</span>';
+      $("cleanDetail").appendChild(note);
+    }
+    if (S.openKey) renderRecPanel(areas);
+  }
+
+  function renderCleanActions(areas){
+    var box = $("cleanActions");
+    box.innerHTML = "";
+
+    var del = document.createElement("button");
+    del.className = "btn sm";
+    del.textContent = "删除选中的章节条目";
+    del.addEventListener("pointerdown", function(ev){
+      ev.preventDefault();
+      var keys = [];
+      var chks = $("cleanBody").querySelectorAll("input[type=checkbox]");
+      for (var i = 0; i < chks.length; i++) if (chks[i].checked) keys.push(chks[i].dataset.key);
+      if (!keys.length){ toast("先勾选要删掉的章节", true); return; }
+      var n = 0;
+      areas.forEach(function(a){
+        if (keys.indexOf(a.key) === -1) return;
+        removeNode(a.el, "删除章节 " + (a.sid || ("#" + (a.idx + 1))));
+        n++;
+      });
+      if (!n) return;
+      reindex();
+      S.openKey = "";
+      refreshAllViews();
+      toast("已删除 " + n + " 个章节条目（可在改动清单独撤销）");
+    });
+    box.appendChild(del);
+
+    var fix = document.createElement("button");
+    fix.className = "btn sm ghost";
+    fix.textContent = "按记录校正草莓计数";
+    fix.addEventListener("pointerdown", function(ev){
+      ev.preventDefault();
+      var n = 0;
+      areas.forEach(function(a){
+        if (!a.berriesLeaf || !a.recCount) return;
+        if (a.berrVal !== a.recCount){ a.berriesLeaf.textContent = String(a.recCount); n++; }
+      });
+      if (!n){ toast("计数与记录本来就一致"); return; }
+      markDirty(); refreshAllViews();
+      toast("已校正 " + n + " 个章节的草莓计数");
+    });
+    box.appendChild(fix);
+
+    var recalc = document.createElement("button");
+    recalc.className = "btn sm ghost";
+    recalc.textContent = "重算总草莓";
+    recalc.addEventListener("pointerdown", function(ev){
+      ev.preventDefault();
+      var totalLeaf = findLeaf(["TotalStrawberries"]);
+      if (!totalLeaf){ toast("这份存档没有总草莓字段", true); return; }
+      var total = 0;
+      areas.forEach(function(a){ if (a.berriesLeaf) total += Number(leafVal(a.berriesLeaf)) || 0; });
+      totalLeaf.el.textContent = String(total);
+      markDirty(); refreshAllViews();
+      toast("总草莓已重算为 " + total);
+    });
+    box.appendChild(recalc);
+
+    var info = document.createElement("span");
+    info.style.cssText = "font-size:12px;color:#6f7590;align-self:center;margin-left:4px";
+    info.textContent = "删除只改这份 XML，记得先退出游戏再改";
+    box.appendChild(info);
+  }
+
+  function renderRecPanel(areas){
+    var area = null;
+    for (var i = 0; i < areas.length; i++) if (areas[i].key === S.openKey){ area = areas[i]; break; }
+    if (!area) return;
+
+    var box = document.createElement("div");
+    box.className = "recpanel";
+
+    var h = document.createElement("h4");
+    h.innerHTML = '草莓记录 · <span class="sid">' + esc(area.sid || ("#" + (area.idx + 1))) + '</span>' +
+                  '<span class="tag dim">' + area.recCount + ' 颗</span>';
+
+    var clearAll = document.createElement("button");
+    clearAll.className = "btn sm ghost";
+    clearAll.style.marginLeft = "auto";
+    clearAll.textContent = "清空这一章的全部记录";
+    clearAll.addEventListener("pointerdown", function(ev){
+      ev.preventDefault();
+      area.records.slice().forEach(function(r){ removeNode(r.el, "删除草莓记录 " + (r.level || area.sid) + "#" + r.id); });
+      syncBerries(area, 0);
+      reindex(); markDirty(); refreshAllViews();
+      toast("已清空 " + (area.sid || "该章节") + " 的草莓记录");
+    });
+    h.appendChild(clearAll);
+
+    var list = document.createElement("div");
+    list.className = "reclist";
+
+    if (!area.records.length){
+      list.innerHTML = '<span style="font-size:12.5px;color:#6f7590">这一章没有逐颗记录</span>';
+    }
+
+    area.records.forEach(function(r){
+      var chip = document.createElement("span");
+      chip.className = "rec";
+      var lvTxt = r.level && r.level !== area.sid ? r.level + " · " : "";
+      chip.innerHTML = esc(lvTxt) + 'ID <b>' + esc(r.id) + '</b>';
+      chip.title = (r.level || area.sid) + " # " + r.id;
+
+      var x = document.createElement("button");
+      x.textContent = "×";
+      x.title = "删除这颗记录";
+      x.addEventListener("pointerdown", function(ev){
+        ev.preventDefault();
+        removeNode(r.el, "删除草莓记录 " + (r.level || area.sid) + "#" + r.id);
+        syncBerries(area, area.recCount - 1);
+        reindex(); markDirty(); refreshAllViews();
+        toast("已删除记录 " + (r.level || area.sid) + "#" + r.id);
+      });
+      chip.appendChild(x);
+      list.appendChild(chip);
+    });
+
+    box.appendChild(h);
+    box.appendChild(list);
+    $("cleanDetail").appendChild(box);
+  }
+
+  /* ================= 存档体检 ================= */
+  function sumAreaBerries(areas){
+    var t = 0;
+    areas.forEach(function(a){ if (a.berriesLeaf) t += Number(leafVal(a.berriesLeaf)) || 0; });
+    return t;
+  }
+
+  function runHealth(){
+    var out = [];
+    var areas = collectAreas();
+    var totalLeaf = findLeaf(["TotalStrawberries"]);
+
+    // 1 总草莓
+    if (totalLeaf){
+      var total = Number(leafVal(totalLeaf.el)) || 0;
+      var sum = sumAreaBerries(areas);
+      if (sum && total !== sum){
+        out.push({
+          level: "warn", t: "总草莓与各章合计不一致",
+          m: "根节点写的是 " + total + "，各章加起来是 " + sum + "。",
+          fix: { label: "改成 " + sum, fn: function(){ totalLeaf.el.textContent = String(sum); } }
+        });
+      } else {
+        out.push({ level: "ok", t: "总草莓与各章合计一致", m: "合计 " + total + " 颗。" });
+      }
+    }
+
+    // 2 章节计数 vs 记录
+    var mis = areas.filter(function(a){ return a.records.length && a.berriesLeaf && Number(leafVal(a.berriesLeaf)) !== a.records.length; });
+    if (mis.length){
+      out.push({
+        level: "warn", t: mis.length + " 个章节的草莓计数与逐颗记录不一致",
+        m: mis.slice(0, 3).map(function(a){ return (a.sid || "#" + (a.idx + 1)) + "：" + leafVal(a.berriesLeaf) + " / " + a.records.length; }).join("；") + (mis.length > 3 ? " …" : ""),
+        fix: {
+          label: "全部按记录校正",
+          fn: function(){
+            mis.forEach(function(a){ a.berriesLeaf.textContent = String(a.records.length); });
+          }
+        }
+      });
+    }
+
+    // 3 重复章节 (SID + Mode)
+    var seenKey = {}, dup = [];
+    areas.forEach(function(a){
+      if (!a.sid) return;
+      if (seenKey[a.key]) dup.push(a); else seenKey[a.key] = 1;
+    });
+    if (dup.length){
+      out.push({
+        level: "bad", t: "有 " + dup.length + " 条重复的章节条目（同 SID 同面）",
+        m: dup.slice(0, 3).map(function(a){ return a.sid + " " + (MODE_TXT[a.mode] || a.mode || ""); }).join("；"),
+        fix: {
+          label: "删除重复项（保留第一条）",
+          fn: function(){
+            dup.forEach(function(a){ removeNode(a.el, "删除重复章节 " + a.sid); });
+            reindex();
+          }
+        }
+      });
+    } else {
+      out.push({ level: "ok", t: "没有重复的章节条目", m: "SID 与难度面都唯一。" });
+    }
+
+    // 4 外部地图章节
+    var ext = areas.filter(function(a){ return a.sid && !isVanillaSid(a.sid); });
+    if (ext.length){
+      out.push({
+        level: "warn", t: ext.length + " 个章节的 SID 不像原版",
+        m: ext.slice(0, 3).map(function(a){ return a.sid; }).join("；") + "。" + (ext.length > 3 ? " …" : "") + " 可能是模组地图或别人的房间，用「污染清理」确认后再删。"
+      });
+    }
+
+    // 5 负数统计
+    var negKeys = ["Deaths","Berries","TotalDeaths","TotalDashes","TotalJumps","TotalWallJumps","TimePlayed","UnlockedAreas","TotalStrawberries","TotalGoldenStrawberries"];
+    var negs = S.leafs.filter(function(l){
+      if (negKeys.indexOf(l.name) === -1) return false;
+      var v = Number(leafVal(l.el));
+      return !isNaN(v) && v < 0;
+    });
+    if (negs.length){
+      out.push({
+        level: "bad", t: "有 " + negs.length + " 个数值是负数",
+        m: negs.slice(0, 3).map(function(l){ return l.name + " = " + leafVal(l.el); }).join("；"),
+        fix: { label: "负数归零", fn: function(){ negs.forEach(function(l){ l.el.textContent = "0"; }); } }
+      });
+    } else {
+      out.push({ level: "ok", t: "没有负数统计", m: "死亡、草莓、时长等都没有负值。" });
+    }
+
+    // 6 时长异常
+    var timeL = findLeaf("TimePlayed");
+    if (timeL){
+      var ticks = Number(leafVal(timeL.el)) || 0;
+      var hours = ticks / 1e7 / 3600;
+      if (hours > 10000){
+        out.push({ level: "warn", t: "总时长偏大", m: "换算约 " + Math.round(hours) + " 小时，可能是数值被改花了；确认无误可忽略。" });
+      }
+    }
+
+    // 7 存档名
+    var nameL = findLeaf("Name");
+    if (nameL && !leafVal(nameL.el)){
+      out.push({ level: "warn", t: "存档名是空的", m: "游戏里会显示为空白名称。", fix: { label: "填成 Madeline", fn: function(){ nameL.el.textContent = "Madeline"; } } });
+    }
+
+    return out;
+  }
+
+  function renderHealth(){
+    var list = $("healthList");
+    list.innerHTML = "";
+    var items = runHealth();
+    var fixable = items.filter(function(x){ return x.fix; });
+    var alerts = items.filter(function(x){ return x.level !== "ok"; }).length;
+    $("healthCount").textContent = alerts;
+    $("healthCount").classList.toggle("zero", alerts === 0);
+
+    var ICON = { ok:"✓", warn:"!", bad:"×" };
+    items.forEach(function(it){
+      var row = document.createElement("div");
+      row.className = "hrow " + it.level;
+      row.innerHTML = '<div class="ic">' + ICON[it.level] + '</div>' +
+        '<div class="body"><div class="t">' + esc(it.t) + '</div><div class="m">' + esc(it.m) + '</div></div>';
+      if (it.fix){
+        var b = document.createElement("button");
+        b.className = "btn sm ghost";
+        b.textContent = it.fix.label;
+        b.addEventListener("pointerdown", function(ev){
+          if (ev.button) return;
+          ev.preventDefault();
+          it.fix.fn();
+          markDirty();
+          refreshAllViews();
+          toast("已修复：" + it.t);
+        });
+        row.appendChild(b);
+      } else {
+        row.appendChild(document.createElement("span"));
+      }
+      list.appendChild(row);
+    });
+
+    var acts = $("healthActions");
+    acts.innerHTML = "";
+    var allBtn = document.createElement("button");
+    allBtn.className = "btn sm";
+    allBtn.textContent = "一键修复全部 (" + fixable.length + ")";
+    allBtn.disabled = !fixable.length;
+    allBtn.addEventListener("pointerdown", function(ev){
+      if (ev.button) return;
+      ev.preventDefault();
+      if (!fixable.length) return;
+      fixable.forEach(function(x){ x.fix.fn(); });
+      markDirty();
+      refreshAllViews();
+      toast("已修复 " + fixable.length + " 项，可在改动清单里撤销");
+    });
+    acts.appendChild(allBtn);
+
+    var tip = document.createElement("span");
+    tip.style.cssText = "font-size:12px;color:#6f7590;align-self:center;margin-left:4px";
+    tip.textContent = "修复只改这份存档的数值，导出后才会生效";
+    acts.appendChild(tip);
+  }
+
+  /* ================= 批量修改 ================= */
+  function batchTargets(){
+    var names = $("batchNames").value.split(/[,，\s]+/).map(function(x){ return x.trim(); }).filter(Boolean);
+    var scope = $("batchScope").value;
+    if (!names.length) return [];
+    var set = names.map(function(n){ return n.toLowerCase(); });
+    return S.leafs.filter(function(l){
+      if (set.indexOf(l.name.toLowerCase()) === -1) return false;
+      if (scope === "areas" && l.path.toLowerCase().indexOf("area") === -1) return false;
+      return true;
+    });
+  }
+
+  function previewBatch(){
+    var targets = batchTargets();
+    var box = $("batchPreview");
+    if (!targets.length){
+      box.innerHTML = '';
+      return;
+    }
+    var sample = targets.slice(0, 4).map(function(l){ return l.path.replace(/^SaveData\//, ""); }).join("、");
+    box.innerHTML = '<div class="batchhit">将影响 <b>' + targets.length + '</b> 个字段' +
+      (targets.length > 4 ? '，例如：' + esc(sample) + ' …' : '：' + esc(sample)) + '</div>';
+  }
+
+  function renderBatch(){
+    var box = $("batchActions");
+    box.innerHTML = "";
+
+    var apply = document.createElement("button");
+    apply.className = "btn sm primary";
+    apply.textContent = "应用到这些字段";
+    apply.addEventListener("pointerdown", function(ev){
+      if (ev.button) return;
+      ev.preventDefault();
+      var targets = batchTargets();
+      if (!targets.length){ toast("先填字段名，并且要能匹配到字段", true); return; }
+      var val = $("batchValue").value;
+      var isNum = targets.every(function(l){ return /^-?\d+$/.test(leafVal(l.el)); });
+      if (isNum && !/^-?\d+$/.test(val.trim())){
+        toast("这些字段都是数字，请填整数", true); return;
+      }
+      targets.forEach(function(l){ l.el.textContent = val; });
+      markDirty(); refreshAllViews();
+      toast("已修改 " + targets.length + " 个字段");
+    });
+    box.appendChild(apply);
+
+    var presets = [
+      { label: "章节死亡清零", names: "Deaths", scope: "areas", val: "0" },
+      { label: "总统计归零", names: "TotalDeaths,TotalDashes,TotalJumps", scope: "all", val: "0" },
+      { label: "清空最佳时间", names: "BestTime", scope: "all", val: "0" },
+      { label: "章节时长归零", names: "TimePlayed", scope: "areas", val: "0" }
+    ];
+    presets.forEach(function(pr){
+      var b = document.createElement("button");
+      b.className = "btn sm ghost";
+      b.textContent = pr.label;
+      b.addEventListener("pointerdown", function(ev){
+        if (ev.button) return;
+        ev.preventDefault();
+        $("batchNames").value = pr.names;
+        $("batchScope").value = pr.scope;
+        $("batchValue").value = pr.val;
+        previewBatch();
+        if (!$("batchPreview").innerHTML) toast("这份存档里没找到这些字段", true);
+      });
+      box.appendChild(b);
+    });
+  }
+
+  function bindBatch(){
+    ["batchNames","batchScope","batchValue"].forEach(function(id){
+      var el = $(id);
+      el.addEventListener("input", previewBatch);
+      el.addEventListener("change", previewBatch);
+    });
+  }
+
+  /* ================= 本地快照 ================= */
+  var SNAP_KEY = "celeste_snapshot_v1";
+  var snapTimer = null;
+
+  function saveSnapshot(){
+    if (!S.doc) return;
+    try{
+      localStorage.setItem(SNAP_KEY, JSON.stringify({
+        name: S.fileName, xml: buildXml(), orig: S.origRaw, ts: Date.now()
+      }));
+    }catch(e){}
+  }
+  function scheduleSnapshot(){
+    clearTimeout(snapTimer);
+    snapTimer = setTimeout(saveSnapshot, 1200);
+  }
+  function clearSnapshot(){
+    clearTimeout(snapTimer);
+    try{ localStorage.removeItem(SNAP_KEY); }catch(e){}
+  }
+  function readSnapshot(){
+    try{
+      var t = localStorage.getItem(SNAP_KEY);
+      return t ? JSON.parse(t) : null;
+    }catch(e){ return null; }
+  }
+
+  function renderSnapBar(){
+    var snap = readSnapshot();
+    var bar = $("snapBar");
+    if (!snap || !snap.xml){ bar.classList.add("hidden"); return; }
+    var d = new Date(snap.ts || Date.now());
+    var hh = ("0" + d.getHours()).slice(-2), mm = ("0" + d.getMinutes()).slice(-2);
+    $("snapTitle").textContent = "上次编辑的 " + (snap.name || "存档") + " 还没导出";
+    $("snapDesc").textContent = "最后修改 " + hh + ":" + mm + " · 点「继续编辑」把它接回来，或直接丢弃。";
+    bar.classList.remove("hidden");
+  }
+
+  /* ================= 全部字段 ================= */
+  function renderAll(){
+    var list = $("flist");
+    list.innerHTML = "";
+    FIELD_ROWS = [];
+    FIELD_LIMIT = 200;
+
+    S.leafs.forEach(function(leaf){
+      var val = leafVal(leaf.el);
+      var isBool = val === "true" || val === "false";
+      var isNum = /^-?\d{1,15}$/.test(val);
+
+      var row = document.createElement("div");
+      row.className = "frow";
+
+      var p = document.createElement("div");
+      p.className = "p";
+      var segs = leaf.path.split("/");
+      var shortPath = segs.slice(-3).join(" / ");
+      p.innerHTML = (segs.length > 3 ? "… / " : "") + esc(shortPath.replace(/[^/]+$/, "")) + "<b>" + esc(segs[segs.length-1]) + "</b>";
+      p.title = leaf.path;
+
+      var ctrl;
+      if (isBool){
+        ctrl = document.createElement("select");
+        ["true","false"].forEach(function(o){
+          var op = document.createElement("option");
+          op.value = o; op.textContent = o;
+          if (o === val) op.selected = true;
+          ctrl.appendChild(op);
+        });
+        ctrl.addEventListener("change", function(){
+          leaf.el.textContent = ctrl.value;
+          markDirty();
+          renderOverview(); renderAssist();
+        });
+      } else {
+        ctrl = document.createElement("input");
+        ctrl.type = "text";
+        if (isNum) ctrl.setAttribute("inputmode", "numeric");
+        ctrl.value = val;
+        ctrl.addEventListener("change", function(){
+          var v = ctrl.value;
+          if (isNum && !/^-?\d+$/.test(v.trim())){
+            toast("这个字段原来是数字，只能填整数", true);
+            ctrl.value = leafVal(leaf.el);
+            return;
+          }
+          leaf.el.textContent = v;
+          markDirty();
+          renderOverview();
+          if (/TimePlayed|TotalStrawberries|Golden|TotalDeaths/i.test(leaf.name)) { renderCommon(); renderAreas(); }
+        });
+      }
+
+      if ((leaf.el.__orig === undefined ? "" : leaf.el.__orig) !== val){
+        ctrl.classList.add("changed");
+      }
+      row.appendChild(p);
+      row.appendChild(ctrl);
+      list.appendChild(row);
+
+      FIELD_ROWS.push({ row: row, leaf: leaf, name: (leaf.name + " " + leaf.path).toLowerCase() });
+    });
+
+    applyFilter();
+  }
+
+  function applyFilter(){
+    var q = $("filter").value.trim().toLowerCase();
+    var matched = 0, shown = 0;
+    FIELD_ROWS.forEach(function(fr){
+      fr.row.classList.remove("hidden");
+    });
+    FIELD_ROWS.forEach(function(fr){
+      var hit = !q || fr.name.indexOf(q) !== -1;
+      if (!hit){ fr.row.classList.add("hidden"); return; }
+      matched++;
+      if (shown < FIELD_LIMIT){ shown++; }
+      else { fr.row.classList.add("hidden"); }
+    });
+    $("filterCnt").textContent = matched ? ("匹配 " + matched + " 个字段，已显示 " + shown) : "没有匹配的字段";
+    $("btnMore").classList.toggle("hidden", matched <= FIELD_LIMIT);
+  }
+
+  /* ================= 改动清单 ================= */
+  function changedList(){
+    return S.leafs.filter(function(l){
+      return (l.el.textContent || "").trim() !== (l.el.__orig === undefined ? "" : l.el.__orig);
+    });
+  }
+
+  function shortPath(leaf){
+    var segs = leaf.path.split("/");
+    var head = segs.length > 1 ? segs.slice(0, -1).slice(-2).join(" / ") + " / " : "";
+    return (segs.length > 3 ? "… / " : "") + head + "<b>" + esc(segs[segs.length - 1]) + "</b>";
+  }
+
+  function refreshChanges(){
+    if (!S.doc) return;
+    var list = changedList();
+    var structural = S.structural;
+    var total = list.length + structural.length;
+    var badge = $("chgCount");
+    badge.textContent = total;
+    badge.classList.toggle("zero", total === 0);
+    var db = $("dirtyBadge");
+    if (db) db.textContent = total ? total + " 处未保存" : "未保存";
+
+    var box = $("chgList");
+    box.innerHTML = "";
+
+    structural.forEach(function(rec){
+      var row = document.createElement("div");
+      row.className = "chgrow";
+      var p = document.createElement("div");
+      p.className = "p2";
+      p.innerHTML = '<b>' + esc(rec.label) + '</b> <span style="color:#8d93ad">（整条移除）</span>';
+      var side = document.createElement("div");
+      side.className = "side";
+      var undo = document.createElement("button");
+      undo.className = "btn sm ghost";
+      undo.textContent = "撤销";
+      undo.addEventListener("pointerdown", function(ev){
+        if (ev.button) return;
+        ev.preventDefault();
+        rec.undo();
+        S.structural.splice(S.structural.indexOf(rec), 1);
+        reindex();
+        refreshAllViews();
+        toast("已恢复：" + rec.label);
+      });
+      side.appendChild(undo);
+      row.appendChild(p);
+      row.appendChild(side);
+      box.appendChild(row);
+    });
+
+    if (!list.length && !structural.length){
+      box.innerHTML = '<div class="chgempty">还没有任何改动 — 改过的字段会实时出现在这里。</div>';
+    } else if (list.length) {
+      list.forEach(function(leaf){
+        var row = document.createElement("div");
+        row.className = "chgrow";
+
+        var p = document.createElement("div");
+        p.className = "p2";
+        p.innerHTML = shortPath(leaf);
+        p.title = leaf.path;
+
+        var side = document.createElement("div");
+        side.className = "side";
+
+        var vals = document.createElement("div");
+        vals.className = "vals";
+        var oldVal = leaf.el.__orig === undefined ? "" : leaf.el.__orig;
+        vals.innerHTML = '<span class="old" title="原值">' + esc(oldVal) + '</span>' +
+                         '<span class="arrow">→</span>' +
+                         '<span class="new" title="现在的值">' + esc((leaf.el.textContent || "").trim()) + '</span>';
+
+        var undo = document.createElement("button");
+        undo.className = "btn sm ghost";
+        undo.textContent = "撤销";
+        undo.addEventListener("pointerdown", function(ev){
+          if (ev.button) return;
+          ev.preventDefault();
+          leaf.el.textContent = oldVal;
+          refreshAllViews();
+          toast("已还原「" + leafName(leaf.el) + "」");
+        });
+
+        side.appendChild(vals);
+        side.appendChild(undo);
+        row.appendChild(p);
+        row.appendChild(side);
+        box.appendChild(row);
+      });
+    }
+
+    var acts = $("chgActions");
+    if (!acts.dataset.built){
+      acts.dataset.built = "1";
+      var all = document.createElement("button");
+      all.className = "btn sm ghost";
+      all.id = "btnUndoAll";
+      all.textContent = "全部还原";
+      all.addEventListener("pointerdown", function(ev){
+        if (ev.button) return;
+        ev.preventDefault();
+        if (!changedList().length && !S.structural.length) return;
+        changedList().forEach(function(l){ l.el.textContent = l.el.__orig === undefined ? "" : l.el.__orig; });
+        S.structural.slice().reverse().forEach(function(r){ r.undo(); });
+        S.structural = [];
+        reindex();
+        refreshAllViews();
+        toast("已全部还原到读取时的值");
+      });
+      var saveHint = document.createElement("span");
+      saveHint.id = "chgHint";
+      saveHint.style.cssText = "font-size:12px;color:#6f7590;align-self:center;margin-left:4px";
+      acts.appendChild(all);
+      acts.appendChild(saveHint);
+    }
+    $("btnUndoAll").disabled = !total;
+    $("chgHint").textContent = total ? "共 " + total + " 处待写入" : "文件与读取时一致";
+  }
+
+  // 撤销后统一刷新各视图（保留搜索框内容）
+  function refreshAllViews(){
+    renderOverview();
+    renderCommon();
+    renderAssist();
+    renderAreas();
+    renderClean();
+    renderHealth();
+    renderBatch();
+    renderAll();
+    refreshChanges();
+    if (!changedList().length && !S.structural.length){
+      S.dirty = false;
+      document.body.classList.remove("dirty");
+    }
+  }
+
+  /* ================= 导出 ================= */
+  function buildXml(){
+    var xml = new XMLSerializer().serializeToString(S.doc);
+    if (xml.indexOf("<?xml") !== 0) xml = S.decl + "\n" + xml;
+    return xml;
+  }
+
+  function downloadText(text, name, mime){
+    var blob = new Blob([text], { type: mime || "application/xml;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 5000);
+  }
+
+  function saveFile(){
+    if (!S.doc) return;
+    var name = S.fileName || "0.celeste";
+    if (S.autoBackup && S.origRaw){
+      downloadText(S.origRaw, name + ".bak");
+    }
+    downloadText(buildXml(), name);
+    clearDirty();
+    clearSnapshot();
+    toast(S.autoBackup ? "已导出 " + name + "，同时存了一份 " + name + ".bak" : "已导出 " + name);
+  }
+
+  /* ================= 换背景图 ================= */
+  var ART = {
+    heroD: "assets/hero-desktop.jpg",
+    heroM: "assets/hero-mobile.jpg",
+    banner: "assets/banner.jpg"
+  };
+  var ART_KEY = "celeste_art_v1";
+  S.art = { mode: "default", data: "", target: "both", opacity: 72, blur: 0 };
+
+  function applyArt(){
+    var a = S.art;
+    var heroImg = $("heroImg"), heroSrc = $("heroSrc"), bannerImg = $("bannerImg");
+    if (!heroImg || !bannerImg) return;
+
+    var useHero = a.target !== "banner";
+    var useBanner = a.target !== "hero";
+
+    // 首屏
+    if (!useHero || a.mode === "none"){
+      heroImg.style.opacity = "0";
+      heroImg.style.filter = "none";
+    } else {
+      if (a.mode === "custom" && a.data){
+        if (heroSrc) heroSrc.media = "not all";
+        if (heroImg.getAttribute("src") !== a.data) heroImg.src = a.data;
+      } else if (a.mode === "banner"){
+        if (heroSrc) heroSrc.media = "not all";
+        if (heroImg.getAttribute("src") !== ART.banner) heroImg.src = ART.banner;
+      } else {
+        if (heroSrc) heroSrc.media = "(max-width: 640px)";
+        if (heroImg.getAttribute("src") !== ART.heroD) heroImg.src = ART.heroD;
+      }
+      heroImg.style.opacity = String(a.opacity / 100);
+      heroImg.style.filter = a.blur ? ("blur(" + a.blur + "px)") : "none";
+    }
+
+    // 概览横幅
+    if (!useBanner || a.mode === "none"){
+      bannerImg.style.opacity = "0";
+      bannerImg.style.filter = "none";
+    } else {
+      var bSrc = (a.mode === "custom" && a.data) ? a.data : ART.banner;
+      if (bannerImg.getAttribute("src") !== bSrc) bannerImg.src = bSrc;
+      bannerImg.style.opacity = String(Math.max(0.15, a.opacity / 100));
+      bannerImg.style.filter = a.blur ? ("blur(" + a.blur + "px)") : "none";
+    }
+
+    // 面板回显
+    var op = $("artOpacity"), bl = $("artBlur");
+    if (op){ op.value = a.opacity; $("artOpacityVal").textContent = a.opacity + "%"; }
+    if (bl){ bl.value = a.blur; $("artBlurVal").textContent = a.blur + "px"; }
+    var tg = $("artTarget"); if (tg) tg.value = a.target;
+    var ps = document.querySelectorAll(".preset");
+    for (var i = 0; i < ps.length; i++){
+      ps[i].classList.toggle("on", ps[i].dataset.mode === a.mode);
+    }
+  }
+
+  function saveArt(){
+    try{ localStorage.setItem(ART_KEY, JSON.stringify(S.art)); }catch(e){}
+  }
+  function loadArt(){
+    try{
+      var t = localStorage.getItem(ART_KEY);
+      if (t){
+        var o = JSON.parse(t);
+        for (var k in o) if (o[k] !== undefined) S.art[k] = o[k];
+      }
+    }catch(e){}
+  }
+  function openArt(open){
+    $("artPanel").classList.toggle("show", open);
+    $("artMask").classList.toggle("show", open);
+  }
+
+  function initArt(){
+    loadArt();
+    applyArt();
+
+    $("btnArt").addEventListener("click", function(){ openArt(true); });
+    $("artClose").addEventListener("click", function(){ openArt(false); });
+    $("artMask").addEventListener("click", function(){ openArt(false); });
+    document.addEventListener("keydown", function(e){
+      if (e.key === "Escape") openArt(false);
+    });
+
+    document.querySelectorAll(".preset").forEach(function(b){
+      b.addEventListener("click", function(){
+        S.art.mode = b.dataset.mode;
+        if (b.dataset.mode !== "custom") S.art.data = "";
+        applyArt(); saveArt();
+      });
+    });
+
+    $("artPick").addEventListener("click", function(){ $("artFile").click(); });
+    $("artFile").addEventListener("change", function(e){
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      if (!/^image\//.test(f.type)){ toast("选一张图片文件", true); return; }
+      var r = new FileReader();
+      r.onload = function(){
+        S.art.mode = "custom";
+        S.art.data = r.result;
+        applyArt();
+        try{ saveArt(); }catch(err){ toast("图太大，本次有效，刷新后不保留", true); return; }
+        toast("已换成你自己的图");
+      };
+      r.readAsDataURL(f);
+      e.target.value = "";
+    });
+
+    $("artTarget").addEventListener("change", function(e){
+      S.art.target = e.target.value; applyArt(); saveArt();
+    });
+    $("artOpacity").addEventListener("input", function(e){
+      S.art.opacity = Number(e.target.value);
+      applyArt(); saveArt();
+    });
+    $("artBlur").addEventListener("input", function(e){
+      S.art.blur = Number(e.target.value);
+      applyArt(); saveArt();
+    });
+
+    $("artReset").addEventListener("click", function(){
+      S.art = { mode: "default", data: "", target: "both", opacity: 72, blur: 0 };
+      applyArt(); saveArt();
+      toast("已恢复官方默认背景");
+    });
+  }
+
+  /* ================= 事件绑定 ================= */
+  $("btnBrowse").addEventListener("click", function(){ $("fileInput").click(); });
+  $("btnPick").addEventListener("click", function(){ $("fileInput").click(); });
+  $("btnSave").addEventListener("click", saveFile);
+
+  $("fileInput").addEventListener("change", function(e){
+    var f = e.target.files && e.target.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function(){ loadText(reader.result, f.name); };
+    reader.readAsText(f, "utf-8");
+    e.target.value = "";
+  });
+
+  // 拖拽
+  var drop = $("drop");
+  ["dragenter","dragover"].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.add("over"); });
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    drop.addEventListener(ev, function(e){ e.preventDefault(); drop.classList.remove("over"); });
+  });
+  drop.addEventListener("drop", function(e){
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function(){ loadText(reader.result, f.name); };
+    reader.readAsText(f, "utf-8");
+  });
+
+  // 粘贴
+  $("btnPaste").addEventListener("click", function(e){
+    e.stopPropagation();
+    $("pasteBox").classList.toggle("hidden");
+    if (!$("pasteBox").classList.contains("hidden")) $("pasteArea").focus();
+  });
+  $("btnPasteCancel").addEventListener("click", function(){
+    $("pasteBox").classList.add("hidden");
+  });
+  $("btnPasteOk").addEventListener("click", function(){
+    var t = $("pasteArea").value;
+    if (!t.trim()){ toast("先粘贴点内容吧", true); return; }
+    if (loadText(t, "0.celeste")){
+      $("pasteBox").classList.add("hidden");
+      $("pasteArea").value = "";
+    }
+  });
+
+  // 批量修改
+  bindBatch();
+
+  // 章节速改
+  bindAreaTools();
+
+  // 换背景
+  initArt();
+
+  // 快照条
+  renderSnapBar();
+  $("btnSnapRestore").addEventListener("click", function(){
+    var snap = readSnapshot();
+    if (!snap || !snap.xml){ $("snapBar").classList.add("hidden"); return; }
+    if (loadText(snap.xml, snap.name || "0.celeste", true, snap.orig)){
+      $("snapBar").classList.add("hidden");
+      toast("已恢复上次的修改");
+    }
+  });
+  $("btnSnapDrop").addEventListener("click", function(){
+    clearSnapshot();
+    $("snapBar").classList.add("hidden");
+    toast("已丢弃上次的快照");
+  });
+
+  // 筛选
+  $("filter").addEventListener("input", applyFilter);
+  $("btnMore").addEventListener("click", function(){
+    FIELD_LIMIT += 300;
+    applyFilter();
+  });
+
+  // 离开前提醒
+  window.addEventListener("beforeunload", function(e){
+    if (S.dirty){ e.preventDefault(); e.returnValue = ""; }
+  });
+})();
+</script>
+</body>
+</html>
