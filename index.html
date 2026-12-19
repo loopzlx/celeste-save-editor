@@ -296,20 +296,39 @@
   input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;margin-top:-6px;
     background:linear-gradient(135deg,#ff5c8a,#9b7bff);box-shadow:0 0 10px rgba(255,92,138,.6);cursor:pointer}
 
-  /* ===== 提示 / toast ===== */
+  /* ===== 提示 / toast · 结构移植自 Lucian UX/UI Prompt #435（MIT License (c) 2026 Seokwoooo） ===== */
   .note{display:flex;gap:10px;padding:12px 14px;border-radius:12px;background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.22);font-size:12.5px;color:#f3dfae;line-height:1.6}
   .note.err{background:rgba(255,92,138,.09);border-color:rgba(255,92,138,.3);color:#ffc2d2}
   .note .ic{flex:none}
-  .toast{
-    position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);
-    padding:11px 20px;border-radius:12px;font-size:13.5px;
-    background:rgba(20,23,42,.96);border:1px solid var(--line);
-    box-shadow:0 14px 40px -12px rgba(0,0,0,.9);
-    opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;z-index:99;
-    max-width:88vw;text-align:center;
+  #toasts{
+    position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:99;
+    display:flex;flex-direction:column-reverse;gap:8px;align-items:center;
+    width:max-content;max-width:min(520px,92vw);pointer-events:none;
   }
-  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast{
+    position:relative;display:flex;align-items:center;gap:9px;
+    padding:11px 16px 13px;border-radius:12px;font-size:13px;line-height:1.5;
+    background:rgba(18,21,38,.88);border:1px solid var(--line);color:var(--txt);
+    backdrop-filter:blur(14px) saturate(1.15);-webkit-backdrop-filter:blur(14px) saturate(1.15);
+    box-shadow:0 14px 40px -12px rgba(0,0,0,.9);max-width:100%;
+    pointer-events:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;
+    transform-origin:50% 100%;
+    transition:transform .5s cubic-bezier(.3,1.42,.52,1),opacity .26s,border-color .2s;
+  }
+  .toast .ic{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;
+    background:rgba(92,230,208,.14);color:var(--dash)}
+  .toast .ic svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;
+    stroke-dasharray:22;stroke-dashoffset:22;animation:cst-draw .4s cubic-bezier(.2,.8,.2,1) .12s forwards}
+  @keyframes cst-draw{to{stroke-dashoffset:0}}
+  .toast .tx{min-width:0}
   .toast.bad{border-color:rgba(255,92,138,.5);color:#ffc2d2}
+  .toast.bad .ic{background:rgba(255,92,138,.16);color:var(--berry)}
+  .toast .bar{position:absolute;left:10px;right:10px;bottom:4px;height:2px;border-radius:2px;overflow:hidden}
+  .toast .bar i{display:block;height:100%;border-radius:inherit;background:currentColor;color:var(--dash);opacity:.55;transform-origin:0 50%;animation:cst-life linear forwards}
+  .toast.bad .bar i{color:var(--berry);opacity:.5}
+  #toasts.paused .bar i{animation-play-state:paused}
+  @keyframes cst-life{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+  @media (prefers-reduced-motion:reduce){.toast .bar{display:none}}
 
   /* 粘贴面板 */
   .pastebox{margin-top:16px}
@@ -651,7 +670,7 @@
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div id="toasts" aria-live="polite"></div>
 
 <script>
 (function(){
@@ -668,14 +687,128 @@
   var $ = function(id){ return document.getElementById(id); };
 
   /* ================= 小工具 ================= */
-  var toastTimer = null;
-  function toast(msg, bad){
-    var t = $("toast");
-    t.textContent = msg;
-    t.className = "toast show" + (bad ? " bad" : "");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ t.className = "toast" + (bad ? " bad" : ""); }, 2600);
+  var TOASTS = [], TOAST_LIFE = 2800, TOAST_MAX = 3;
+  var TOAST_RM = window.matchMedia("(prefers-reduced-motion: reduce)");
+  var toastOpen = false, toastLeave = 0;
+  var TOAST_ICON = {
+    ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 12.5 4 4 8-9"/></svg>',
+    bad: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5 21 20H3z"/><path d="M12 10v4.4M12 17h.01"/></svg>'
+  };
+  function toastTimer(t){
+    clearTimeout(t.tm);
+    t.t0 = Date.now();
+    if (!toastOpen && !t.gone) t.tm = setTimeout(function(){ toastDismiss(t); }, t.left);
   }
+  function toastDismiss(t, dir){
+    if (!t || t.gone) return;
+    t.gone = true;
+    clearTimeout(t.tm);
+    var el = t.el, done = function(){
+      el.remove();
+      var i = TOASTS.indexOf(t); if (i >= 0) TOASTS.splice(i, 1);
+    };
+    el.style.pointerEvents = "none";
+    if (TOAST_RM.matches || !el.animate){ done(); return; }
+    if (dir){
+      el.animate(
+        [{ transform: "translateX(" + (t.dx || 0) + "px)", opacity: 1 },
+         { transform: "translateX(" + dir * 320 + "px) rotate(" + dir * 5 + "deg)", opacity: 0 }],
+        { duration: 240, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" }
+      ).onfinish = done;
+    } else {
+      el.animate(
+        [{ opacity: 1, transform: "none" },
+         { opacity: 0, transform: "translateY(12px) scale(.95)" }],
+        { duration: 240, easing: "cubic-bezier(.4,0,.6,1)", fill: "forwards" }
+      ).onfinish = done;
+    }
+  }
+  function toastSwipe(t){
+    var el = t.el, on = false, x0 = 0, last = [];
+    el.addEventListener("pointerdown", function(e){
+      if (e.button !== 0 || t.gone) return;
+      on = true; x0 = e.clientX; t.dx = 0; t.v = 0; last = [[e.clientX, e.timeStamp]];
+      try { el.setPointerCapture(e.pointerId); } catch (er) {}
+    });
+    el.addEventListener("pointermove", function(e){
+      if (!on) return;
+      t.dx = e.clientX - x0;
+      last.push([e.clientX, e.timeStamp]);
+      if (last.length > 5) last.shift();
+      el.style.transform = "translateX(" + t.dx + "px)";
+      el.style.opacity = String(Math.max(.35, 1 - Math.abs(t.dx) / 300));
+    });
+    var end = function(){
+      if (!on) return;
+      on = false;
+      var a = last[0], b = last[last.length - 1];
+      t.v = (b && a && b[1] > a[1]) ? (b[0] - a[0]) / (b[1] - a[1]) : 0;
+      el.style.opacity = "";
+      if (Math.abs(t.dx) > 76 || Math.abs(t.v) > .6){
+        toastDismiss(t, (Math.abs(t.v) > .6 ? t.v : t.dx) > 0 ? 1 : -1);
+        return;
+      }
+      el.style.transform = "";
+      t.dx = 0;
+    };
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+  }
+  function toastSetOpen(v){
+    if (toastOpen === v) return;
+    toastOpen = v;
+    $("toasts").classList.toggle("paused", v);
+    TOASTS.forEach(function(t){
+      if (t.gone) return;
+      if (v){ clearTimeout(t.tm); t.left = Math.max(500, t.left - (Date.now() - t.t0)); }
+      else toastTimer(t);
+    });
+  }
+  function toast(msg, bad){
+    var box = $("toasts");
+    if (!box) return;
+    var kind = bad ? "bad" : "ok";
+    var el = document.createElement("div");
+    el.className = "toast" + (bad ? " bad" : "");
+    el.setAttribute("role", "status");
+    el.innerHTML = '<span class="ic" aria-hidden="true">' + TOAST_ICON[kind] + '</span>' +
+                   '<span class="tx"></span><span class="bar" aria-hidden="true"><i></i></span>';
+    el.querySelector(".tx").textContent = msg == null ? "" : String(msg);
+    var t = { el: el, left: TOAST_LIFE, gone: false };
+    toastSwipe(t);
+    box.appendChild(el);
+    TOASTS.push(t);
+    var live = TOASTS.filter(function(x){ return !x.gone; });
+    if (live.length > TOAST_MAX) toastDismiss(live[0]);
+    var bar = el.querySelector(".bar i");
+    bar.style.animationDuration = TOAST_LIFE + "ms";
+    toastTimer(t);
+    if (!TOAST_RM.matches && el.animate){
+      el.animate(
+        [{ opacity: 0, transform: "translateY(16px) scale(.94)" },
+         { opacity: 1, transform: "none" }],
+        { duration: 500, easing: "cubic-bezier(.3,1.42,.52,1)", fill: "backwards" }
+      );
+    }
+    return t;
+  }
+  (function initToasts(){
+    var box = $("toasts");
+    if (!box) return;
+    box.addEventListener("pointerover", function(e){
+      if (box.contains(e.relatedTarget)) return;
+      clearTimeout(toastLeave); toastSetOpen(true);
+    });
+    box.addEventListener("pointerout", function(e){
+      if (box.contains(e.relatedTarget)) return;
+      clearTimeout(toastLeave);
+      toastLeave = setTimeout(function(){ if (!box.contains(document.activeElement)) toastSetOpen(false); }, 140);
+    });
+    document.addEventListener("keydown", function(e){
+      if (e.key !== "Escape") return;
+      TOASTS.forEach(function(t){ if (!t.gone) toastDismiss(t); });
+    });
+  })();
   function esc(s){
     return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
   }
